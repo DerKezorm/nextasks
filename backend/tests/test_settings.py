@@ -132,6 +132,23 @@ def test_an_invitation_goes_out_by_mail(client: TestClient, operator: Account, s
     assert smtp.logins == [("notes", "mail password")] and smtp.tls == [True]
 
 
+def test_an_invitation_speaks_as_the_operator_not_as_the_page(
+    client: TestClient, operator: Account, smtp: type[FakeSmtp],
+) -> None:
+    """konten 1.2.0: an invitation to somebody without an account speaks as every mail of the account module, in the
+    first operator's language (own, then browser's), not in the language the inviting page sends."""
+    client.put("/api/settings", json=MAIL | {"public_url": "https://notes.example.com"})
+    with SessionLocal() as db:
+        row = db.get(Account, operator.id)
+        assert row is not None
+        row.language, row.browser_language = "", "fr"
+        db.commit()
+    made = client.post("/api/invites", json={"email": "dora@example.com", "send": True, "language": "de"}).json()
+    assert made["sent"] is True
+    [message] = smtp.sent
+    assert message["Content-Language"] == "fr"
+
+
 def test_mail_carries_a_date_header(client: TestClient, operator: Account, smtp: type[FakeSmtp]) -> None:
     # smtplib does not add Date and iCloud, Outlook and Gmail drop a mail without one, silently.
     client.put("/api/settings", json=MAIL)

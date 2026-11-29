@@ -307,11 +307,6 @@
     "setupFirst": "The operator requires a second factor. Set it up here, then you can go on.",
     "linkedTo": "Your account is linked to {{name}}.",
     "unlinkedFrom": "No longer linked to {{name}}.",
-    "looks": {
-      "languageHint": "(on all your devices)",
-      "browser": "As the browser",
-      "byOperator": "(by the operator)"
-    },
     "emailTaken": "The address from your provider is now your account’s.",
     "emailDeclined": "This address will not be offered to you again."
   },

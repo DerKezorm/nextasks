@@ -497,6 +497,49 @@ class Adapter(StandardAdapter):
         return account.id if account is not None else None
 
 
+    # --- The language of the account's mails (konten 1.2.0) ----------------------------------------------------------
+
+    def sign_in_speaking(self, typed: str, password: str, accept_language: str) -> Any:
+        """Through ``POST /api/auth/login`` with the browser's ``Accept-Language``: the route's ``sign_in`` hands it to
+        ``profiles.note_browser_language``."""
+        from fastapi.testclient import TestClient
+
+        from app.main import app
+        from app.security import brake
+
+        brake.forget()
+        browser = TestClient(app, base_url="https://tasks.example.com",
+                             headers={"X-Nextasks-Client": "tab-contract", "Accept-Language": accept_language})
+        answer = browser.post("/api/auth/login", json={"name": typed, "password": password})
+        if answer.status_code != 200:
+            return None
+        return answer.json()["id"]
+
+    def accept_invite_speaking(self, token: str, username: str, password: str, accept_language: str) -> Any:
+        """Through ``POST /api/invite/{token}`` (display name and username ``username``, no address) with the
+        browser's ``Accept-Language``."""
+        from fastapi.testclient import TestClient
+
+        from app.main import app
+        from app.security import brake
+
+        brake.forget()
+        browser = TestClient(app, base_url="https://tasks.example.com",
+                             headers={"X-Nextasks-Client": "tab-contract", "Accept-Language": accept_language})
+        answer = browser.post(f"/api/invite/{token}", json={"name": username, "display_name": username,
+                                                             "email": "", "password": password})
+        assert answer.status_code == 200, answer.text
+        return answer.json()["id"]
+
+    def mail_language(self, account_id: Any) -> str:
+        """What ``kontenpost.letter_of`` takes for ``from_account_mail`` (``kontenpost.language_for``)."""
+        from app.db import SessionLocal
+        from app.models import Account
+        from app.services import kontenpost
+
+        with SessionLocal() as db:
+            return kontenpost.language_for(db, db.get(Account, int(account_id)))
+
     # --- Paired devices rest while the account is out (konten 1.1.5, G26) ------------------------------------------
 
     def pair_device(self, account_id: Any) -> Any:

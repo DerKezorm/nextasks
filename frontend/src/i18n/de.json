@@ -307,11 +307,6 @@
     "setupFirst": "Der Betreiber verlangt einen zweiten Faktor. Richte ihn hier ein, dann geht es weiter.",
     "linkedTo": "Dein Konto ist mit {{name}} verknüpft.",
     "unlinkedFrom": "Nicht mehr mit {{name}} verknüpft.",
-    "looks": {
-      "languageHint": "(gilt auf allen deinen Geräten)",
-      "browser": "Wie der Browser",
-      "byOperator": "(vom Betreiber)"
-    },
     "emailTaken": "Die Adresse des Anbieters gilt jetzt für dein Konto.",
     "emailDeclined": "Diese Adresse wird dir nicht mehr angeboten."
   },

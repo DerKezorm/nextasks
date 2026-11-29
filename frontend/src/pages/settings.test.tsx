@@ -152,7 +152,7 @@ describe('the settings', () => {
     const area = page.querySelector('[data-testid="settings-area-profile"]')!
     expect(area.querySelector('h1')?.textContent).toBe('Profile')
     expect(area.querySelector('#profile')?.textContent).toContain('Role: Operator')
-    expect(area.querySelector('#profile')?.textContent).toContain('(on all your devices)')
+    expect(area.querySelector('#profile')?.textContent).toContain('Applies on all your devices and to mails to you.')
     const language = area.querySelector('[data-testid="language-select"]') as HTMLSelectElement
     expect(language.options[0].textContent).toBe('As the browser')
     await choose(language, 'de')

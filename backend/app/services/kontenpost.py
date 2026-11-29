@@ -1,7 +1,7 @@
 """The mails of the shared account module, through the shared post module: the account module says what to send
 (``nexkonten.Mail``), this builds the link from the public address and the token, writes the letter
-(``nexpost.letters``) in the language of the account, its browser's at the last sign-in, else the first operator's,
-else English, and sends it.
+(``nexpost.letters``) in the language of the account, its browser's at the last sign-in, else the first operator's
+(own, then browser's), else English (``language_for``), and sends it.
 
 Two ways out, as in 0.8.0 for what somebody waits for:
 
@@ -16,12 +16,12 @@ from __future__ import annotations
 
 import logging
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import OPERATOR, Account
+from ..models import Account
 from ..vendor import nexgeraete, nexkonten, nexpost
 from . import clock, post_store, settings_service
+from .konten_store import KontenStore
 from .post_store import PostStore
 
 logger = logging.getLogger("nextasks.mail")
@@ -52,19 +52,12 @@ def can_mail(db: Session) -> bool:
 
 
 def language_for(db: Session, account: Account | None) -> str:
-    """The language of a mail to ``account``: its own, its browser's at the last sign-in, else the first operator's,
-    else English (the post module has German, English and French)."""
-    choices: list[str] = []
-    if account is not None:
-        choices += [account.language, account.browser_language]
-    first = db.scalar(select(Account).where(Account.role == OPERATOR).order_by(Account.id).limit(1))
-    if first is not None:
-        choices += [first.language, first.browser_language]
-    for choice in choices:
-        short = (choice or "").strip().lower()[:2]
-        if short in nexpost.letters.LANGUAGES:
-            return short
-    return "en"
+    """The language of a mail to ``account`` (None: somebody without an account), the same chain in every nex app
+    (konten 1.2.0, post 1.2.0): its own, its browser's at the last sign-in, the first operator's own, that operator's
+    browser's, else English (the post module has German, English and French)."""
+    store = KontenStore(db)
+    konto = store.get_account(account.id) if account is not None else None
+    return nexpost.letters.language_for(*nexkonten.profiles.mail_languages(store, konto))
 
 
 def _account_of(db: Session, mail: nexkonten.Mail) -> Account | None:

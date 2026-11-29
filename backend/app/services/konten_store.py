@@ -208,6 +208,7 @@ class KontenStore:
             operator=row.role == OPERATOR,
             picture=picture,
             language=row.language or "",
+            browser_language=row.browser_language or "",
             offered_email=offered,
             offered_email_provider=(row.provider_email_from or "") if offered else "",
             declined_email=row.provider_email_off or "",
@@ -315,6 +316,8 @@ class KontenStore:
             password_hash=hash_password(new.password) if new.password else "",
             password_changed_at=utcnow() if new.password else None,
             language=new.language or "",
+            # The browser's language at the setup or the invitation (konten 1.2.0).
+            browser_language=new.browser_language or "",
             whats_new_seen=whats_new.seen_for_new_account(),
             # A new account starts "as the device says" (E45); only accounts of before take a browser's value once.
             theme=getattr(new, "theme", "system") or "system",
@@ -377,6 +380,24 @@ class KontenStore:
         if row is not None:
             row.language = language
             self.db.flush()
+
+    def set_browser_language(self, account_id: AccountId, language: str) -> None:
+        """The language of the browser the account was last seen with (konten 1.2.0): written, not committed."""
+        row = self._row(account_id)
+        if row is not None:
+            row.browser_language = language
+            self.db.flush()
+
+    def first_operator(self) -> KontoAccount | None:
+        """The operator who stands for the server in a mail's language (konten 1.2.0): the oldest (the smallest id)
+        neither blocked nor deleted, else None."""
+        row = self.db.scalar(
+            select(Account)
+            .where(Account.role == OPERATOR, Account.blocked_at.is_(None), Account.deleted_at.is_(None))
+            .order_by(Account.id)
+            .limit(1)
+        )
+        return self._account(row) if row is not None else None
 
     # --- Passwords, failures, sessions ---------------------------------------------------------------------------
     def check_password(self, account_id: AccountId | None, password: str) -> bool:
