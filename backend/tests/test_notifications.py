@@ -666,11 +666,8 @@ def test_a_manager_mails_an_invitation_into_a_space(postbox: type[Postbox]) -> N
     mail_server()
     _alex_account, alex = person("alex")
     _robin_account, robin = person("robin")
-    # sam has no account: the invitation speaks as the operator who stands for the server (konten 1.2.0), not as the
-    # page of whoever invites.
-    operator_speaks("de")
     family = shared_space(alex, robin)
-    answer = alex.post(f"/api/spaces/{family}/invites", json={"email": "sam@example.test", "language": "en"})
+    answer = alex.post(f"/api/spaces/{family}/invites", json={"email": "sam@example.test", "language": "de"})
     assert answer.status_code == 201, answer.text
     made = answer.json()
     assert made["sent"] is True and made["link"].startswith(f"{PUBLIC}/invite/")
@@ -791,3 +788,20 @@ def test_a_letter_to_an_account_speaks_the_chain_of_the_account_module() -> None
         db.commit()
         recipient = PostStore(db).recipient(kim.id)
         assert recipient is not None and recipient.language == "fr"
+
+
+def test_an_invitation_into_a_space_without_a_page_language_speaks_the_inviters_not_the_operators(
+    postbox: type[Postbox],
+) -> None:
+    """konten 1.2.0: sam has no account; without a language of its own or of the page the invitation takes the chain
+    of whoever invites (alex's browser: French), not the first operator's alone (German)."""
+    mail_server()
+    operator_speaks("de")
+    alex_account, alex = person("alex")
+    with SessionLocal() as db:
+        db.execute(update(Account).where(Account.id == alex_account.id).values(language="", browser_language="fr"))
+        db.commit()
+    family = shared_space(alex)
+    answer = alex.post(f"/api/spaces/{family}/invites", json={"email": "sam@example.test"})
+    assert answer.status_code == 201, answer.text
+    assert postbox.sent[-1]["Content-Language"] == "fr"

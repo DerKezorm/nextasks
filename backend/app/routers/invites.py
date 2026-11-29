@@ -106,8 +106,9 @@ class InviteIn(BaseModel):
     #: What the operator gives as the display name (optional; the form of the person invited shows it).
     display_name: str = Field(default="", max_length=200)
     send: bool = False
-    #: The language the inviter's page shows. Taken still, no longer the mail's: since konten 1.2.0 an invitation
-    #: speaks as every mail of the account module (an account with this address, else the first operator).
+    #: The language the inviter's page shows: an invitation to somebody without an account speaks the inviter's own
+    #: language, then this, then the inviter's browser and the operator's (konten 1.2.0,
+    #: ``kontenpost.invite_language``); to an account with this address its own chain.
     language: str = Field(default="", max_length=16)
 
 
@@ -152,7 +153,7 @@ def invite(payload: InviteIn, request: Request, operator: OperatorAccount, db: D
     if payload.send:
         try:
             known = db.scalar(select(AccountRow).where(func.lower(AccountRow.email) == email.lower()).limit(1))
-            language = kontenpost.language_for(db, known)
+            language = kontenpost.invite_language(db, known, operator, payload.language)
             post_store.send_invite(db, email, link, by=operator.display_name or operator.name, space=None,
                                until=row.expires_at.date(), language=language, days=payload.days)
             sent = True
@@ -170,8 +171,9 @@ class SpaceInviteIn(BaseModel):
     email: str = Field(max_length=255)
     #: How the person is called (optional; the form of the person invited shows it).
     display_name: str = Field(default="", max_length=200)
-    #: The language the inviter's page shows. Taken still, no longer the mail's: since konten 1.2.0 an invitation
-    #: speaks as every mail of the account module (an account with this address, else the first operator).
+    #: The language the inviter's page shows: an invitation to somebody without an account speaks the inviter's own
+    #: language, then this, then the inviter's browser and the operator's (konten 1.2.0,
+    #: ``kontenpost.invite_language``); to an account with this address its own chain.
     language: str = Field(default="", max_length=16)
 
 
@@ -218,7 +220,7 @@ def invite_to_space(space_id: Annotated[str, PathParam(max_length=36)], payload:
         raise fail(exc) from exc
     link = link_of(db, request, token)
     known = db.scalar(select(AccountRow).where(func.lower(AccountRow.email) == email.lower()).limit(1))
-    language = kontenpost.language_for(db, known)
+    language = kontenpost.invite_language(db, known, own, payload.language)
     try:
         post_store.send_invite(db, email, link, by=own.display_name or own.name, space=space.name,
                            until=row.expires_at.date(), language=language, days=7, member=known is not None)

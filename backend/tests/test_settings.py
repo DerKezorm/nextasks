@@ -132,21 +132,26 @@ def test_an_invitation_goes_out_by_mail(client: TestClient, operator: Account, s
     assert smtp.logins == [("notes", "mail password")] and smtp.tls == [True]
 
 
-def test_an_invitation_speaks_as_the_operator_not_as_the_page(
-    client: TestClient, operator: Account, smtp: type[FakeSmtp],
+@pytest.mark.parametrize(
+    ("own", "page", "browser", "expected"),
+    [("de", "en", "", "de"), ("", "fr", "", "fr"), ("", "", "de", "de")],
+    ids=["own-before-page", "page-before-browser", "browser"],
+)
+def test_an_invitation_speaks_the_inviters_language_then_the_page_then_the_browser(
+    client: TestClient, operator: Account, smtp: type[FakeSmtp], own: str, page: str, browser: str, expected: str,
 ) -> None:
-    """konten 1.2.0: an invitation to somebody without an account speaks as every mail of the account module, in the
-    first operator's language (own, then browser's), not in the language the inviting page sends."""
+    """konten 1.2.0: an invitation to somebody without an account speaks the inviter's own language, then the
+    language of the page that invites, then the inviter's browser (then the operator's, then English)."""
     client.put("/api/settings", json=MAIL | {"public_url": "https://notes.example.com"})
     with SessionLocal() as db:
         row = db.get(Account, operator.id)
         assert row is not None
-        row.language, row.browser_language = "", "fr"
+        row.language, row.browser_language = own, browser
         db.commit()
-    made = client.post("/api/invites", json={"email": "dora@example.com", "send": True, "language": "de"}).json()
+    made = client.post("/api/invites", json={"email": "dora@example.com", "send": True, "language": page}).json()
     assert made["sent"] is True
     [message] = smtp.sent
-    assert message["Content-Language"] == "fr"
+    assert message["Content-Language"] == expected
 
 
 def test_mail_carries_a_date_header(client: TestClient, operator: Account, smtp: type[FakeSmtp]) -> None:

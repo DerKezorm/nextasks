@@ -60,6 +60,18 @@ def language_for(db: Session, account: Account | None) -> str:
     return nexpost.letters.language_for(*nexkonten.profiles.mail_languages(store, konto))
 
 
+def invite_language(db: Session, known: Account | None, inviter: Account, page: str = "") -> str:
+    """The language of an invitation: to an account (``known``, it joins with it) its own chain; to somebody without
+    one the inviter's own language, then the language of the page that invites, then the rest of the inviter's chain
+    (its browser, the operator's), else English (konten 1.2.0: who invites knows the other's language best)."""
+    if known is not None:
+        return language_for(db, known)
+    store = KontenStore(db)
+    konto = store.get_account(inviter.id)
+    own = konto.language if konto is not None else ""
+    return nexpost.letters.language_for(own, page, *nexkonten.profiles.mail_languages(store, konto))
+
+
 def _account_of(db: Session, mail: nexkonten.Mail) -> Account | None:
     return db.get(Account, int(mail.account_id)) if str(mail.account_id).isdigit() else None
 
