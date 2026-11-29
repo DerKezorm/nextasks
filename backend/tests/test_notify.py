@@ -98,8 +98,9 @@ def test_a_due_reminder_rings_once_in_the_persons_own_zone(relay: Relay) -> None
     assert notify.due_round(ringing) == 1
     assert notify.due_round(ringing + timedelta(seconds=30)) == 0, "once"
     [message] = relay.messages()
+    # geraete 0.1.7 (G66): the module adds whose device it is for (``account``) to every message.
     assert message == {"title": "Dentist", "text": message["text"], "reminder_id": reminder, "list_id": list_id,
-                       "type": "due", "priority": 0}
+                       "type": "due", "priority": 0, "account": account.id}
     assert relay.sent[0]["collapse"] == f"{reminder}:2026-11-06T09:00"
     _ = account
 
@@ -113,7 +114,8 @@ def test_a_due_push_names_the_priority_last_for_the_time_sensitive_alert(relay: 
     assert notify.due_round(datetime(2026, 11, 6, 9, 0, tzinfo=UTC)) == 1
     [message] = relay.messages()
     assert message["priority"] == 3
-    assert list(message) == ["title", "text", "reminder_id", "list_id", "type", "priority"]
+    # The contract's fields in its order, ``priority`` after them; then what the module adds (geraete 0.1.7).
+    assert list(message) == ["title", "text", "reminder_id", "list_id", "type", "priority", "account"]
 
 
 def test_a_notification_carries_the_note_as_plain_text_never_markdown(relay: Relay) -> None:
@@ -243,7 +245,7 @@ def test_changes_by_others_come_bundled_after_ten_minutes_for_who_follows_the_li
     assert notify.bundle_round(later) == 1
     [message] = relay.messages()
     assert message == {"title": "Einkauf", "text": "anna hat 2 Aufgaben hinzugefügt", "reminder_id": None,
-                       "list_id": list_id, "type": "changed"}
+                       "list_id": list_id, "type": "changed", "account": _ben.id}
     assert notify.bundle_round(later) == 0
 
 

@@ -177,7 +177,7 @@ def test_from_the_start_the_browser_and_the_app_get_what_they_got_before(service
     due = base._due(anna, list_id, "2026-11-06", "09:00", assignees=[ben_account.id])
     assert notify.due_round(datetime(2026, 11, 6, 9, 0, tzinfo=UTC)) == 1
     assert relay.messages()[-1] == {"title": "Dentist", "text": relay.messages()[-1]["text"], "reminder_id": due,
-                                    "list_id": list_id, "type": "due", "priority": 0}
+                                    "list_id": list_id, "type": "due", "priority": 0, "account": ben_account.id}
     assert relay.sent[-1]["collapse"] == f"{due}:2026-11-06T09:00"
     assert services.opened(browser)[-1]["type"] == "due"
     # Changes by others in a followed list: bundled, both ways.
@@ -273,7 +273,7 @@ def test_a_report_comes_short_by_push_and_a_click_opens_today(services: Services
     expected = {"title": "Mein Tag", "text": "1 heute fällig, 1 überfällig", "reminder_id": None, "list_id": None,
                 "type": "daily"}
     assert services.opened(browser) == [expected | {"url": "/today"}]
-    assert relay.messages() == [expected]
+    assert relay.messages() == [expected | {"account": _account.id}], "the module adds account (geraete 0.1.7)"
     assert reports.report_round(datetime(2026, 11, 9, 7, 30, tzinfo=UTC)) == 0, "once a day"
 
 

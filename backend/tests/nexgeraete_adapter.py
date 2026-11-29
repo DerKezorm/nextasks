@@ -11,7 +11,6 @@ is nextasks' own (``services/clock.shift``), which the device routes and the sto
 
 from __future__ import annotations
 
-import json
 import secrets
 from datetime import timedelta
 from typing import Any
@@ -221,13 +220,15 @@ class Adapter(StandardAdapter):
         clock.shift(int(self.offset.total_seconds() * 1000))
 
     def tell(self, account: str, kind: str) -> None:
+        """nextasks' own way (``services/push.send_all``, geraete 0.1.7): its message, sealed by the module, which adds
+        ``account`` and ``server``."""
         from app.db import SessionLocal
-        from app.services import devices
+        from app.services import push as nextasks_push
 
-        message = json.dumps({"title": "Kim Example", "text": "changed something", "reminder_id": None,
-                              "list_id": None, "type": kind}, separators=(",", ":")).encode("utf-8")
+        message = nextasks_push.Message(title="Kim Example", text="changed something", reminder_id=None, list_id=None,
+                                        type=kind)
         with SessionLocal() as db:
-            devices.tell(db, self.ids[account], kind, message)
+            nextasks_push.send_all(db, self.ids[account], message)
 
     def announce(self, version: str) -> None:
         # As nexupdates' on_devices does it (services/updates.py, U24).
