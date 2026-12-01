@@ -752,6 +752,61 @@ export class FakeServer {
     return error(404, 'not_found')
   }
 
+  /** The routes of the shared module teilen as nextasks mounts them (`/api/sharing`): every other account with its
+   * name, a space without an owner, the levels `edit`/`manage` (stored here in the contract's words `member`/
+   * `manager`), only who manages it sees the dialog, the last manager stays. */
+  private sharingCall(method: string, path: string, body: Data, account: number | null): Answer {
+    if (account === null) return error(401, 'sign_in_required')
+    const person = (id: number) => {
+      const found = this.accounts.get(id)!
+      const name = found.name ?? found.username
+      return { id, name, picture: null, letter: name.slice(0, 1).toUpperCase(), hue: (id * 47) % 360, color: null }
+    }
+    if (path === '/api/sharing/people' && method === 'GET') return { status: 200, body: { people: [...this.accounts.keys()].filter((id) => id !== account).map(person) } }
+    const found = path.match(/^\/api\/sharing\/space\/([^/]+)(?:\/people\/(\d+))?$/)
+    const space = found ? this.row('space', found[1]) : undefined
+    const mine = found ? this.member(found[1], account) : undefined
+    if (!found || !space || !mine) return error(404, 'share_not_found')
+    const spaceId = found[1]
+    if (mine.data.role !== 'manager') return error(403, 'share_not_allowed')
+    if (space.data.private) return error(409, 'share_not_shareable')
+    const levelOf = (id: number) => (this.member(spaceId, id)?.data.role === 'manager' ? 'manage' : 'edit')
+    const answer = (): Answer => ({
+      status: 200,
+      body: {
+        thing: { kind: 'space', id: spaceId, name: space.data.name },
+        levels: ['edit', 'manage'],
+        default_level: 'edit',
+        owner: null,
+        people: this.membersOf(spaceId).map((id) => ({ person: person(id), level: levelOf(id), since: null })),
+        me: { id: account, level: 'manage', operator: this.accounts.get(account)!.operator },
+        guest: { offered: false, allowed: false, link: null },
+      },
+    })
+    if (method === 'GET' && !found[2]) return answer()
+    const target = Number(found[2])
+    if (!this.accounts.has(target)) return error(404, 'share_person_not_found')
+    if (target === account && method === 'PUT') return error(422, 'share_self')
+    const lastManager = levelOf(target) === 'manage' && this.managers(spaceId).length === 1
+    if (method === 'PUT') {
+      if (body.level !== 'edit' && body.level !== 'manage') return error(422, 'share_level_invalid')
+      const role = body.level === 'manage' ? 'manager' : 'member'
+      const row = this.member(spaceId, target)
+      if (!row) this.join(spaceId, target, role)
+      else if (row.data.role !== role) {
+        row.data.role = role
+        row.cursor = this.bump()
+      }
+      return answer()
+    }
+    if (method === 'DELETE') {
+      if (lastManager) return error(409, 'share_last_manager')
+      if (this.member(spaceId, target)) this.leave(spaceId, target)
+      return target === account ? { status: 204 } : answer()
+    }
+    return error(404, 'share_not_found')
+  }
+
   private inviteCall(method: string, secret: string, action: string | undefined): Answer {
     const invite = this.invites.get(secret)
     if (!invite || invite.used || Date.parse(invite.expires_at) < this.clock()) return error(404, 'invite_unknown')
@@ -1048,15 +1103,6 @@ export class FakeServer {
       this.mails.push({ to: own.pending, kind: 'confirm', token: `nxm_${this.mails.length + 1}fake` })
       return { status: 200, body: this.notifyState(me) }
     }
-    const spaceInvite = path.match(/^\/api\/spaces\/([^/]+)\/invites$/)
-    if (spaceInvite && method === 'POST') {
-      if (!this.settings.smtp_host) return error(409, 'mail_off')
-      const id = uuid4()
-      const invite = { id, space_id: spaceInvite[1], expires_at: this.iso(this.clock() + 7 * 86_400_000), created_by: me.id, used: false }
-      this.invites.set(id, invite)
-      this.mails.push({ to: String(body.email), kind: 'invite' })
-      return { status: 201, body: { id, link: `${String(this.settings.public_url || 'http://localhost')}/invite/${id}`, expires_at: invite.expires_at, email: body.email, sent: true } }
-    }
     if (path === '/api/auth/logout' && method === 'POST') {
       this.session = null
       return { status: 204 }
@@ -1272,6 +1318,7 @@ export class FakeServer {
     if (join && method === 'GET') return this.inviteOffer(join[1])
     const locale = path.match(/^\/api\/locales\/([^/]+)$/)
     if (locale) return this.localeCall(method, decodeURIComponent(locale[1]), body, account, headers)
+    if (path.startsWith('/api/sharing/')) return this.sharingCall(method, path, json, account)
     if (!path.startsWith(BASE)) return this.old(method, path, json) ?? error(404, 'not_found')
     if (account === null) return error(401, 'not_signed_in')
     if (headers['x-nextasks-client'] !== undefined && headers['x-nextasks-client'] !== 'web') return error(403, 'bad_client')

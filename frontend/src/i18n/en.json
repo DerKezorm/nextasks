@@ -28,35 +28,10 @@
     "final": "This cannot be undone.",
     "done": "Done"
   },
-  "members": {
-    "title": "Members",
-    "titleOf": "Members of “{{space}}”",
-    "you": "(you)",
-    "manager": "Manager",
-    "member": "Member",
-    "roleOf": "Role of {{name}}",
-    "removeName": "Remove {{name}}",
-    "removeTitle": "Remove {{name}} from “{{space}}”?",
-    "removeText": "{{name}} loses access to the space and its lists at once. Only a new invitation brings them back.",
-    "remove": "Remove",
-    "rolesHint": "Managers invite, remove and change the space. Members may do everything with lists and tasks.",
-    "inviteTitle": "Invite",
-    "inviteText": "A link for one person, valid for 7 days. Whoever opens it signs in or creates an account and is then in the space.",
-    "makeLink": "Create invitation link",
-    "link": "Invitation link",
-    "copy": "Copy",
-    "copied": "Copied",
-    "inviteOpen": "Open link by {{name}}, valid until {{until}}",
-    "withdraw": "Withdraw",
-    "mailTitle": "Invite by mail",
-    "mailText": "nextasks sends the link to this address. It works once, for 7 days.",
-    "mailAddress": "Mail address",
-    "mailSend": "Send invitation",
-    "mailSent": "Invitation sent to {{email}}.",
+  "share": {
     "leave": "Leave space",
     "leaveTitle": "Leave “{{space}}”?",
-    "leaveText": "You no longer see the space’s lists afterwards. You only get back in with a new invitation.",
-    "leaveAsk": "Leave space …"
+    "leaveText": "You no longer see the space’s lists afterwards. You only get back in when somebody shares it with you again."
   },
   "sidebar": {
     "label": "Sidebar",
@@ -1287,11 +1262,10 @@
     "rename": "Rename",
     "newTaskHere": "New task here",
     "deleteSection": "Delete section",
-    "invite": "Invite …",
     "leave": "Leave space …",
     "editList": "Name, colour, symbol …",
     "editSpace": "Name, colour, symbol …",
-    "members": "Members …",
+    "share": "Share …",
     "editFilter": "Name, conditions …"
   },
   "notes": {

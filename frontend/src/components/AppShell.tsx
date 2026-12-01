@@ -18,12 +18,12 @@ import { ConfirmDialog, type Question } from './ConfirmDialog'
 import { ContextMenuProvider } from './ContextMenu'
 import { DetailPane, NewTaskDetail, type NewTarget } from './DetailPane'
 import { Dialog } from './Dialog'
-import { MembersDialog } from './MembersDialog'
 import { NoticeHost } from './NoticeHost'
 import { BackToOverview } from './PageHead'
 import { ShellContext, type Shell } from './Shell'
 import { Sidebar } from './Sidebar'
 import { FilterDialog } from './FilterDialog'
+import { SpaceShareDialog } from './SpaceSharing'
 import { ListDialog, SpaceDialog } from './ThingDialogs'
 import { WhatsNewAfterUpdate } from '../vendor/nexwasneu'
 
@@ -32,7 +32,7 @@ import { WhatsNewAfterUpdate } from '../vendor/nexwasneu'
 const PLAIN = ['/settings', '/trash']
 const plainPage = (path: string) => PLAIN.some((start) => path === start || path.startsWith(start + '/'))
 
-type Open = { kind: 'list'; list: string | null; space?: string } | { kind: 'space'; space: string | null } | { kind: 'filter'; filter: string | null } | { kind: 'members'; space: string } | { kind: 'keys' } | null
+type Open = { kind: 'list'; list: string | null; space?: string } | { kind: 'space'; space: string | null } | { kind: 'filter'; filter: string | null } | { kind: 'share'; space: string } | { kind: 'keys' } | null
 
 function typing(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null
@@ -134,7 +134,7 @@ export function AppShell() {
       newSpace: () => setDialog({ kind: 'space', space: null }),
       editList: (list) => setDialog({ kind: 'list', list }),
       editSpace: (space) => setDialog({ kind: 'space', space }),
-      members: (space) => setDialog({ kind: 'members', space }),
+      share: (space) => setDialog({ kind: 'share', space }),
       newFilter: () => setDialog({ kind: 'filter', filter: null }),
       editFilter: (filter) => setDialog({ kind: 'filter', filter }),
       ask: setQuestion,
@@ -247,7 +247,7 @@ export function AppShell() {
       {dialog?.kind === 'list' && <ListDialog listId={dialog.list} spaceId={dialog.space} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'space' && <SpaceDialog spaceId={dialog.space} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'filter' && <FilterDialog filterId={dialog.filter} onClose={() => setDialog(null)} />}
-      {dialog?.kind === 'members' && <MembersDialog spaceId={dialog.space} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'share' && <SpaceShareDialog spaceId={dialog.space} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'keys' && <KeysDialog onClose={() => setDialog(null)} />}
       {question && <ConfirmDialog question={question} onClose={() => setQuestion(null)} />}
       <NoticeHost />

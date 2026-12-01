@@ -39,6 +39,7 @@ from .. import __version__
 from ..db import SessionLocal
 from ..errors import error
 from ..models import (
+    LEGACY_ROLES,
     MANAGER,
     OPERATOR,
     SPACE_ROLES,
@@ -292,8 +293,10 @@ def features(db: Any) -> list[str]:
     # ``own_colors``: a space, list or filter takes an own colour as ``#rrggbb`` besides the fixed names (contract 0.8).
     # ``rotation``: a reminder takes the field ``rotation`` (taking turns, contract 0.9); older servers refuse it.
     # ``comments``: the kind ``comment`` is known here (contract 0.9); an app sends it only where it is named.
+    # ``shares``: sharing through the shared module teilen under ``/api/app/1/sharing`` (contract 0.10): the people of
+    # the server with pictures, the levels ``edit``/``manage``; ``invites`` stays while the app of before uses it.
     offered = ["changes", "batch", "files", "wait", "invites", "space_prefs", "filters", "devices", "own_colors",
-               "rotation", "comments"]
+               "rotation", "comments", "shares"]
     if push.relay_url():
         offered.append("push")
     if webpush.ready(db):
@@ -859,19 +862,22 @@ def _last_manager(db: Any, space_id: str, account_id: int) -> bool:
 
 @router.put("/spaces/{space_id}/members/{account_id}", response_model=MemberOut, summary="Change a role (managers)")
 def set_member_role(space_id: str, account_id: int, body: RoleIn, found: Who) -> MemberOut:
-    if body.role not in SPACE_ROLES:
+    # The contract's words (``manager``, ``member``) and, since 0.10.0, the module's levels (``manage``, ``edit``);
+    # the answer keeps the contract's words.
+    role = LEGACY_ROLES.get(body.role, body.role)
+    if role not in SPACE_ROLES:
         raise error("invalid_input", "The input is not valid.", 422, fields=["role"])
     with cursor.WRITE_LOCK, SessionLocal() as db:
         _managed_space(db, found, space_id)
         member = db.get(Member, (space_id, account_id))
         if member is None:
             raise error("not_found", "Not found.", 404)
-        if body.role != MANAGER and member.role == MANAGER and _last_manager(db, space_id, account_id):
+        if role != MANAGER and member.role == MANAGER and _last_manager(db, space_id, account_id):
             raise error("last_manager", "The space needs another manager first.", 409)
-        if member.role != body.role:
-            spaces.set_role(db, member, body.role)
+        if member.role != role:
+            spaces.set_role(db, member, role)
             db.commit()
-        out = MemberOut(space_id=space_id, account_id=account_id, role=member.role)
+        out = MemberOut(space_id=space_id, account_id=account_id, role=records.contract_role(member.role) or "")
     cursor.touched_everybody()
     return out
 

@@ -124,6 +124,10 @@ def init_db() -> None:
     from .services import konten_wanderung
 
     konten_wanderung.run(engine, first_110=first_110)
+    # The levels of a space by the names of the module teilen (0.10.0: ``manager`` → ``manage``, ``member`` → ``edit``).
+    from .services import teilen_store
+
+    teilen_store.migrate_levels(engine)
     # The record of completions, filled once from what is done already (``services/completions.py``).
     from .services import completions
 

@@ -19,6 +19,7 @@ from typing import Annotated, Any
 
 from pydantic import PlainSerializer
 
+from ..models import CONTRACT_ROLES
 from . import fractional, gleichstand, gone, position, rotation, wiederholung
 
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -491,13 +492,21 @@ def take_apart(kind: str, fields: Any, clock: Any) -> Incoming:
 # --- Entries of /changes --------------------------------------------------------------------------------------------
 
 
+def contract_role(level: str | None) -> str | None:
+    """A level in a space as the app interface names it: ``manager``/``member`` (contract ``vertrag-block1.md``), the
+    stored ``manage``/``edit`` of the module teilen since 0.10.0 (``models.CONTRACT_ROLES``)."""
+    if level is None:
+        return None
+    return CONTRACT_ROLES.get(level, level)
+
+
 def data_of(kind: str, row: Any, *, role: str | None = None, own_member: bool = False) -> dict[str, Any]:
     """All fields of the data model."""
     if kind == "space":
         return {"id": row.id, "name": row.name, "color": row.color, "icon": row.icon, "private": row.private,
-                "deleted_at": row.deleted_at, "role": role}
+                "deleted_at": row.deleted_at, "role": contract_role(role)}
     if kind == "member":
-        return {"space_id": row.space_id, "account_id": row.account_id, "role": row.role,
+        return {"space_id": row.space_id, "account_id": row.account_id, "role": contract_role(row.role),
                 "position": row.position if own_member else None}
     if kind == "list":
         return {"id": row.id, "space_id": row.space_id, "name": row.name, "color": row.color, "icon": row.icon,

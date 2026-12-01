@@ -207,7 +207,7 @@ def test_an_invitation_of_0_8_0_without_a_display_name_takes_the_username(client
     assert guest.get("/api/auth/me").json()["display_name"] == "emil"
 
 
-def test_a_space_invitation_reaches_an_account_that_has_one_and_it_joins_signed_in(
+def test_a_space_invitation_of_the_app_reaches_an_account_that_has_one_and_it_joins_signed_in(
         postbox_free_mail: None) -> None:
     anna_account, anna = person("anna")
     ben_account, ben = person("ben")
@@ -217,7 +217,8 @@ def test_a_space_invitation_reaches_an_account_that_has_one_and_it_joins_signed_
         row.email, row.email_confirmed = "ben@example.com", "ben@example.com"
         db.commit()
     space = shared_space(anna)
-    made = anna.post(f"/api/spaces/{space}/invites", json={"email": "BEN@example.com", "display_name": "Ben"})
+    # The app's link of before (the page shares with accounts since 0.10.0 and mails no invitation into a space).
+    made = anna.post(f"/api/app/1/spaces/{space}/invites")
     assert made.status_code == 201, made.text
     token = token_of(made.json()["link"])
     # Signed in, ben joins with his account; no second account is made.

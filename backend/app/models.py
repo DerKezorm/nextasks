@@ -75,11 +75,17 @@ ROLES = (OPERATOR, MEMBER)
 SIGN_IN_PASSWORD = "password"
 SIGN_IN_OIDC = "oidc"
 
-#: Roles in a space (``member.role``): the manager invites, removes, changes roles, renames and deletes the space; a
-#: member does everything with lists, sections and reminders.
-MANAGER = "manager"
-SPACE_MEMBER = "member"
+#: Levels in a space (``member.role``), the names of the shared module teilen since 0.10.0: ``manage`` shares the
+#: space (people, levels), renames and deletes it; ``edit`` does everything with lists, sections and reminders. A space
+#: has no owner: the last one with ``manage`` stays (``services/teilen_store.py``).
+MANAGER = "manage"
+SPACE_MEMBER = "edit"
 SPACE_ROLES = (MANAGER, SPACE_MEMBER)
+#: The names of before 0.10.0 (``manager``, ``member``), still the words of the app interface ``/api/app/1``
+#: (``role`` of ``space`` and ``member`` in ``/changes``, ``PUT /spaces/{id}/members/{account}``): nextasks-ios
+#: knows only them. ``services/teilen_store.migrate_levels`` turns stored rows of before into the new names once.
+LEGACY_ROLES = {"manager": MANAGER, "member": SPACE_MEMBER}
+CONTRACT_ROLES = {MANAGER: "manager", SPACE_MEMBER: "member"}
 
 
 class Account(Base):
@@ -961,6 +967,8 @@ Index("reminders_due", Reminder.due_date, Reminder.due_time)
 Index("hidden_account_cursor", Hidden.account_id, Hidden.cursor)
 
 __all__ = [
+    "CONTRACT_ROLES",
+    "LEGACY_ROLES",
     "MANAGER",
     "MEMBER",
     "OPERATOR",

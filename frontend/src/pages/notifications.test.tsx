@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { smallWorld } from '../test/fakeServer'
-import { button, click, mount, submit, type, unmount } from '../test/harness'
+import { button, click, mount, settle, submit, type, unmount } from '../test/harness'
 
 afterEach(async () => {
   await unmount()
@@ -196,26 +196,16 @@ describe('notifications', () => {
   })
 })
 
-describe('inviting into a space', () => {
-  it('sends the link by mail when there is a mail server', async () => {
+describe('inviting into a space (gone since teilen 0.1.0)', () => {
+  it('shares with a mail server set up, and offers no invitation by mail', async () => {
     const { server, family } = withMail()
     const page = await mount(server, '/today')
     await click(page.querySelector(`[data-space="${family}"] button[aria-label="More about “Family”"]`))
-    await click(button(page, 'Members'))
-    const form = page.querySelector('[data-testid="invite-mail"]')
-    expect(form).not.toBeNull()
-    await type(form!.querySelector('input'), 'sam@example.test')
-    await submit(form!.querySelector('input'))
-    expect(server.mails.at(-1)).toMatchObject({ to: 'sam@example.test', kind: 'invite' })
-    expect(document.querySelector('[data-testid="notice"]')?.textContent).toContain('Invitation sent to sam@example.test.')
-  })
-
-  it('offers no mail without a mail server', async () => {
-    const { server, family } = smallWorld()
-    const page = await mount(server, '/today')
-    await click(page.querySelector(`[data-space="${family}"] button[aria-label="More about “Family”"]`))
-    await click(button(page, 'Members'))
+    await click(button(page, 'Share …'))
+    await settle()
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull()
     expect(page.querySelector('[data-testid="invite-mail"]')).toBeNull()
+    expect(server.requests.filter((r) => r.path.includes('/invites'))).toEqual([])
   })
 })
 

@@ -605,8 +605,8 @@ describe('the context menu', () => {
     server.session = alex
     const page = await mount(server, `/lists/${home}`)
     await rightClick(page.querySelector(`aside [data-space="${family}"] > div`)!)
-    expect(entry('Members …')).toBeDefined()
-    expect(entry('Invite …')).toBeUndefined()
+    expect(entry('Leave space …')).toBeDefined()
+    expect(entry('Share …')).toBeUndefined()
     expect(entry('Move to trash')).toBeUndefined()
     await press(document.activeElement, 'Escape')
     const field = page.querySelector('[data-testid="quick-entry"]')!
@@ -814,37 +814,38 @@ describe('search and keys', () => {
 })
 
 describe('spaces and people', () => {
-  it('invites by link and changes the role of a member', async () => {
+  it('shares a space from the row of pictures, with no link and no mail to invite (teilen 0.1.0)', async () => {
     const { server, family, alex } = world()
+    const sam = server.addAccount('Sam')
     const page = await mount(server, '/today')
     await click(page.querySelector(`[data-space="${family}"] button[aria-label="More about “Family”"]`))
-    await click(button(page, 'Members'))
-    await click(button(page, 'Create invitation link'))
-    const link = (page.querySelector('input[aria-label="Invitation link"]') as HTMLInputElement).value
-    expect(link).toMatch(/\/invite\/[0-9a-f]{32}$/)
-    expect([...server.invites.values()]).toHaveLength(1)
-    await choose(page.querySelector('select[aria-label="Role of Alex"]'), 'manager')
-    expect(server.member(family, alex)!.data.role).toBe('manager')
+    await click(button(page, 'Share …'))
+    await settle()
+    const dialog = document.querySelector('[role="dialog"]') as HTMLElement
+    expect(dialog.getAttribute('aria-label') ?? dialog.textContent).toContain('Family')
+    expect(dialog.textContent).not.toContain('Invitation link')
+    expect(dialog.textContent).not.toContain('Invite by mail')
+    await click([...dialog.querySelectorAll('button')].find((b) => b.textContent?.includes('Sam')) ?? null)
+    await settle()
+    expect(server.member(family, sam)?.data.role).toBe('member')
+    expect(server.member(family, alex)?.data.role).toBe('member')
+    expect(server.requests.filter((r) => r.path.includes('/invites'))).toEqual([])
   })
 
-  it('asks before a member is removed, says they lose access at once, and keeps the members open', async () => {
+  it('offers a member no "Share …" but "Leave space …", after a question', async () => {
     const { server, family, alex } = world()
+    server.session = alex
     const page = await mount(server, '/today')
     await click(page.querySelector(`[data-space="${family}"] button[aria-label="More about “Family”"]`))
-    await click(button(page, 'Members'))
-    await click(page.querySelector('button[aria-label="Remove Alex"]'))
+    expect(page.querySelector('[data-testid="share-space"]')).toBeNull()
+    await click(page.querySelector('[data-testid="leave-space"]'))
     const question = document.querySelector('[data-testid="confirm-dialog"]') as HTMLElement
-    expect(question.closest('[role="dialog"]')?.getAttribute('aria-label')).toBe('Remove Alex from “Family”?')
-    expect(question.textContent).toContain('Alex loses access to the space and its lists at once.')
-    await press(document.body, 'Escape')
-    expect(document.querySelector('[data-testid="confirm-dialog"]')).toBeNull()
-    expect(page.querySelector('[data-testid="members"]')).not.toBeNull()
-    expect(server.member(family, alex)).toBeTruthy()
-    await click(page.querySelector('button[aria-label="Remove Alex"]'))
+    expect(question.closest('[role="dialog"]')?.getAttribute('aria-label')).toBe('Leave “Family”?')
+    expect(question.textContent).toContain('when somebody shares it with you again')
     await click(document.querySelector('[data-testid="confirm-go"]'))
     await settle()
     expect(server.member(family, alex)).toBeFalsy()
-    expect(page.querySelector('[data-testid="members"]')?.textContent).not.toContain('Alex')
+    expect(where.path).toBe('/today')
   })
 
   it('takes an invitation without an account: name, password, and in the space', async () => {

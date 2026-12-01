@@ -13,7 +13,7 @@
  * the settings at the foot. The column is as wide as one drags it (`ColumnHandle`, `lib/columns.ts`). On a phone the
  * same is a page of its own, without the handle.
  */
-import { BarChart3, ChevronDown, ChevronRight, CloudOff, Eye, EyeOff, FolderPlus, ListPlus, MoreHorizontal, Pencil, Plus, Search, Settings, Sparkles, Trash2, Users } from 'lucide-react'
+import { BarChart3, ChevronDown, ChevronRight, CloudOff, Eye, EyeOff, FolderPlus, ListPlus, LogOut, MoreHorizontal, Pencil, Plus, Search, Settings, Sparkles, Trash2, Users } from 'lucide-react'
 import { createElement, useState, type DragEvent, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, useLocation } from 'react-router-dom'
@@ -38,7 +38,7 @@ import { ColumnHandle } from './ColumnHandle'
 import { Logo } from './Logo'
 import { Mark, Plaque } from './Mark'
 import { useContextMenu } from './ContextMenu'
-import { useFilterMenu, useHideSpace, useListMenu, useSpaceMenu } from './Menus'
+import { useFilterMenu, useHideSpace, useLeaveSpace, useListMenu, useSpaceMenu } from './Menus'
 import { AvatarStack } from './People'
 import { Popover } from './Popover'
 import { useShell } from './Shell'
@@ -404,6 +404,7 @@ function SpaceBlock({ space, index }: { space: Space; index: number }) {
   const shared = isShared(view, space) ? view.membersOf(space.id).map((m) => m.account_id) : []
   const menu = useSpaceMenu(space)
   const hide = useHideSpace()
+  const leave = useLeaveSpace()
 
   return (
     <section aria-label={space.name} data-space={space.id} className="mt-3">
@@ -453,14 +454,19 @@ function SpaceBlock({ space, index }: { space: Space; index: number }) {
                   <Pencil className="h-4 w-4" strokeWidth={1.8} aria-hidden /> {t('space.edit')}
                 </button>
               )}
-              {!space.private && (
-                <button type="button" className="nt-menu-item" role="menuitem" onClick={() => (close(), shell.members(space.id))}>
-                  <Users className="h-4 w-4" strokeWidth={1.8} aria-hidden /> {t('members.title')}
+              {!space.private && manager && (
+                <button type="button" className="nt-menu-item" role="menuitem" data-testid="share-space" onClick={() => (close(), shell.share(space.id))}>
+                  <Users className="h-4 w-4" strokeWidth={1.8} aria-hidden /> {t('menu.share')}
                 </button>
               )}
               <button type="button" className="nt-menu-item" role="menuitem" data-testid="hide-space" onClick={() => (close(), hide(space.id))}>
                 <EyeOff className="h-4 w-4" strokeWidth={1.8} aria-hidden /> {t('space.hide')}
               </button>
+              {!space.private && (
+                <button type="button" className="nt-menu-item" role="menuitem" data-testid="leave-space" onClick={() => (close(), leave(space.id))}>
+                  <LogOut className="h-4 w-4" strokeWidth={1.8} aria-hidden /> {t('menu.leave')}
+                </button>
+              )}
             </>
           )}
         </Popover>

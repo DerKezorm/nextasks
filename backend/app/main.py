@@ -75,6 +75,7 @@ from .services import (
     outbox,
     post_store,
     settings_service,
+    teilen_store,
     totp,
     trash,
     updates,
@@ -291,6 +292,11 @@ for module in ROUTERS:
 # "What's new" of the shared module (wasneu 0.1.0): ``/api/whats-new``, its history and "seen".
 whats_new.configure()
 app.include_router(whats_new_api.router(viewer=whats_new_viewer))
+
+# The shared module teilen: the dialog "Share" of the page (``/api/sharing``) and of the app (``/api/app/1/sharing``).
+teilen_store.configure()
+for sharing_router in teilen_store.routers():
+    app.include_router(sharing_router)
 
 # The shared sign-in module learns who it runs in before the first request (vendor/nexoidc).
 oidc_store.configure()

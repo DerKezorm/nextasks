@@ -46,10 +46,10 @@ its own, and nextasks installs from the browser as an app.*
 
 ## What it does
 
-- **Spaces with members.** A manager of a space invites people by a link, or by mail once the operator has set up a
-  mail server (for one person, valid seven days, used once), and changes who manages. Every member does everything
-  with lists, sections and tasks. Every account also has a space "Private" of its own. A space can be hidden for
-  oneself without leaving it.
+- **Shared spaces.** Whoever manages a space shares it with other accounts of the server: tap a picture in the dialog
+  "Share", and that person is in at once and gets a mail. "Edit" does everything with lists, sections and tasks,
+  "Manage" also shares and changes the space; a space always keeps one who manages it. Every account also has a space
+  "Private" of its own. A space can be hidden for oneself without leaving it.
 - **Lists** in each space, with a colour and a symbol, divided into sections, shown as a list or as columns.
 - **Tasks**: a title, a note in Markdown, a link, a due date with an optional time, repeats (daily to yearly, on
   chosen weekdays or days of the month, counted from the due date or from completing, with an end if you like), a
@@ -126,8 +126,8 @@ from the server's log, so that nobody who reaches a fresh instance first can tak
 docker logs nextasks
 ```
 
-To choose the code yourself, set `NEXTASKS_SETUP_TOKEN`. Further accounts come by invitation: the operator invites
-into nextasks under **Settings › Server › Accounts**, and the managers of a space invite into their space.
+To choose the code yourself, set `NEXTASKS_SETUP_TOKEN`. Further accounts come from the operator, under
+**Settings › Server › Accounts**; whoever manages a space then shares it with them.
 
 Locked out as the operator? A link to set a new password comes from inside the container:
 

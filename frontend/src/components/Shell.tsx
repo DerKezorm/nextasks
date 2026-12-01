@@ -34,7 +34,8 @@ export interface Shell {
   newSpace: () => void
   editList: (listId: string) => void
   editSpace: (spaceId: string) => void
-  members: (spaceId: string) => void
+  /** The dialog "Share" of a space (the module teilen). */
+  share: (spaceId: string) => void
   /** The dialog for a new own filter, or to change one. */
   newFilter: () => void
   editFilter: (filterId: string) => void
@@ -63,7 +64,7 @@ export const ShellContext = createContext<Shell>({
   newSpace: noop,
   editList: noop,
   editSpace: noop,
-  members: noop,
+  share: noop,
   newFilter: noop,
   editFilter: noop,
   ask: noop,

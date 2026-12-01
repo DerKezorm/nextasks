@@ -629,59 +629,19 @@ def test_bad_choices_are_refused(postbox: type[Postbox]) -> None:
     assert robin.put("/api/notify/schedules/monthly", json={"time": "07:00"}).status_code == 422
 
 
-# --- Invitations into a space by mail ----------------------------------------------------------------------------------
+# --- Invitations into a space by mail (gone since 0.10.0) ---------------------------------------------------------------
 
 
-def test_an_invitation_into_a_space_tells_an_account_it_joins_with_it(postbox: type[Postbox]) -> None:
-    """post 1.0.0, ``member``: the address belongs to an account already; the letter says it joins with it."""
+def test_the_page_mails_no_invitation_into_a_space_any_more(postbox: type[Postbox]) -> None:
+    """Since the module teilen the page shares a space with the accounts of the server; new people come from the
+    operator (plan "Teilen – Modul", decision 6). The app's links of before stay (``test_spaces_members.py``)."""
     mail_server()
-    _alex_account, alex = person("alex")
-    sam_account, _sam = person("sam")
-    with SessionLocal() as db:
-        db.execute(update(Account).where(Account.id == sam_account.id).values(email="sam@example.test"))
-        db.commit()
-    family = shared_space(alex)
-    answer = alex.post(f"/api/spaces/{family}/invites", json={"email": "sam@example.test", "language": "de"})
-    assert answer.status_code == 201, answer.text
-    mail = postbox.sent[-1]
-    assert mail["Subject"] == "alex lädt dich zu Family in nextasks ein"
-    assert "mit deinem Konto bei" in text_of(mail) and "Konto an" not in text_of(mail)
-
-
-def test_a_manager_mails_an_invitation_into_a_space(postbox: type[Postbox]) -> None:
-    mail_server()
-    _alex_account, alex = person("alex")
-    _robin_account, robin = person("robin")
-    family = shared_space(alex, robin)
-    answer = alex.post(f"/api/spaces/{family}/invites", json={"email": "sam@example.test", "language": "de"})
-    assert answer.status_code == 201, answer.text
-    made = answer.json()
-    assert made["sent"] is True and made["link"].startswith(f"{PUBLIC}/invite/")
-    mail = postbox.sent[-1]
-    # The post module's letter names the space (post 1.0.0); sam has no account: the button makes one.
-    assert mail["To"] == "sam@example.test" and mail["Subject"] == "alex lädt dich zu Family in nextasks ein"
-    assert "Konto an" in text_of(mail) and made["link"] in text_of(mail)
-    assert "List-Unsubscribe" not in mail
-    member = robin.post(f"/api/spaces/{family}/invites", json={"email": "sam@example.test"})
-    assert member.status_code == 403, "members do not invite"
-    private, _first = private_space(alex)
-    assert alex.post(f"/api/spaces/{private}/invites", json={"email": "sam@example.test"}).status_code == 403
-    _x, outsider = person("toni")
-    assert outsider.post(f"/api/spaces/{family}/invites", json={"email": "sam@example.test"}).status_code == 404
-
-
-def test_a_space_invitation_by_mail_needs_a_mail_server_and_is_withdrawn_when_it_fails(
-    postbox: type[Postbox],
-) -> None:
     _alex_account, alex = person("alex")
     family = shared_space(alex)
-    off = alex.post(f"/api/spaces/{family}/invites", json={"email": "sam@example.test"})
-    assert off.status_code == 409 and off.json()["detail"]["code"] == "mail_off"
-    mail_server()
-    postbox.fail = True
-    failed = alex.post(f"/api/spaces/{family}/invites", json={"email": "sam@example.test"})
-    assert failed.status_code == 502
-    assert alex.get(f"{API}/spaces/{family}/invites").json() == [], "a link nobody got is withdrawn"
+    gone = alex.post(f"/api/spaces/{family}/invites", json={"email": "sam@example.test", "language": "de"})
+    assert gone.status_code in (404, 405)
+    assert postbox.sent == []
+    assert alex.get(f"{API}/spaces/{family}/invites").json() == []
 
 
 def test_the_operator_sees_the_last_mail_and_the_last_failure(client: TestClient, operator: Account,

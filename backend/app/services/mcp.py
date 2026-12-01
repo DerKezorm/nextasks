@@ -19,7 +19,7 @@ from sqlalchemy import select
 
 from .. import __version__
 from ..db import SessionLocal
-from ..models import Account, Member
+from ..models import MANAGER, SPACE_MEMBER, Account, Member
 from ..models import Space as SpaceRow
 from ..vendor import nexmcp
 from ..vendor.nexmcp import Tool, ToolError
@@ -83,7 +83,8 @@ def list_spaces(ctx: Any, _args: dict[str, Any]) -> dict[str, Any]:
     shown = sorted((row for row in world.spaces.values() if row.deleted_at is None),
                    key=lambda row: (row.name.casefold(), row.id))
     return {"spaces": [{"id": row.id, "name": row.name, "shared": not row.private,
-                        "role": "admin" if sight.roles.get(row.id) == "manager" else "member",
+                        "role": "admin" if sight.roles.get(row.id) == MANAGER else "member",
+                        "level": MANAGER if sight.roles.get(row.id) == MANAGER else SPACE_MEMBER,
                         "hidden": row.id in sight.hidden} for row in shown],
             "time_zone": sight.zone_name}
 
@@ -189,7 +190,8 @@ def list_members(ctx: Any, args: dict[str, Any]) -> dict[str, Any]:
         if space.private:
             rows = [(role, found) for role, found in rows if found.id == account.id]
         people = [{"id": found.id, "name": found.name, "display_name": found.display_name or found.name,
-                   "role": "admin" if role == "manager" else "member"} for role, found in rows]
+                   "role": "admin" if role == MANAGER else "member",
+                   "level": MANAGER if role == MANAGER else SPACE_MEMBER} for role, found in rows]
     return {"members": sorted(people, key=lambda person: (person["display_name"].casefold(), person["id"]))}
 
 

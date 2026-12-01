@@ -38,7 +38,7 @@ from sqlalchemy import select
 from .. import __version__
 from ..db import SessionLocal
 from ..errors import error
-from ..models import Account, Member
+from ..models import MANAGER, SPACE_MEMBER, Account, Member
 from ..models import Comment as CommentRow
 from ..models import Space as SpaceRow
 from ..services import apiread, apitokens, apiwrite, clock, logs, records, stats, sync, verbinden
@@ -183,6 +183,8 @@ class SpaceOut(BaseModel):
     icon: str
     #: ``admin`` (manages the space) or ``member``.
     role: str
+    #: The same as a level of sharing (since 0.10.0): ``manage`` or ``edit``.
+    level: str
     writable: bool
     #: Not the account's own "Private": tasks may be assigned to its members.
     shared: bool
@@ -200,6 +202,8 @@ class MemberOut(BaseModel):
     display_name: str
     #: ``admin`` (manages the space) or ``member``.
     role: str
+    #: The same as a level of sharing (since 0.10.0): ``manage`` or ``edit``.
+    level: str
 
 
 class MembersOut(BaseModel):
@@ -448,7 +452,8 @@ def get_spaces(found: Reader) -> SpacesOut:
                    key=lambda row: (row.name.casefold(), row.id))
     return SpacesOut(spaces=[
         SpaceOut(id=row.id, name=row.name, icon=row.icon,
-                 role="admin" if sight.roles.get(row.id) == "manager" else "member", writable=True,
+                 role="admin" if sight.roles.get(row.id) == MANAGER else "member",
+                 level=MANAGER if sight.roles.get(row.id) == MANAGER else SPACE_MEMBER, writable=True,
                  shared=not row.private, hidden=row.id in sight.hidden)
         for row in shown
     ])
@@ -471,7 +476,8 @@ def get_members(found: Reader, space_id: str) -> MembersOut:
         if space.private:
             rows = [(role, account) for role, account in rows if account.id == found.account.id]
         people = [MemberOut(id=account.id, name=account.name, display_name=account.display_name or account.name,
-                            role="admin" if role == "manager" else "member") for role, account in rows]
+                            role="admin" if role == MANAGER else "member",
+                            level=MANAGER if role == MANAGER else SPACE_MEMBER) for role, account in rows]
     return MembersOut(members=sorted(people, key=lambda person: (person.display_name.casefold(), person.id)))
 
 

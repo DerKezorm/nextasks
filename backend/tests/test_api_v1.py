@@ -286,8 +286,10 @@ def test_members_of_a_shared_space_are_who_may_be_assigned_there() -> None:
     program = token(anna_account)
     members = ok(program.get(f"{V1}/spaces/{space}/members"))["members"]
     assert members == [
-        {"id": anna_account.id, "name": "anna", "display_name": "anna", "role": "admin"},
-        {"id": ben_account.id, "name": "ben", "display_name": "Benjamin", "role": "member"},
+        {"id": anna_account.id, "name": "anna", "display_name": "anna", "role": "admin",
+         "level": "manage"},
+        {"id": ben_account.id, "name": "ben", "display_name": "Benjamin", "role": "member",
+         "level": "edit"},
     ]
     # Every one listed is taken as an assignee there.
     made = ok(program.post(f"{V1}/tasks", json={"title": "x", "list_id": list_id,
@@ -303,7 +305,8 @@ def test_the_private_space_has_only_its_own_account_and_others_spaces_are_not_th
     private, _first = private_space(_anna)
     program = token(anna_account)
     assert ok(program.get(f"{V1}/spaces/{private}/members"))["members"] == [
-        {"id": anna_account.id, "name": "anna", "display_name": "anna", "role": "admin"}]
+        {"id": anna_account.id, "name": "anna", "display_name": "anna", "role": "admin",
+         "level": "manage"}]
     cleo_account, cleo = person("cleo")
     hers, _hers_first = private_space(cleo)
     theirs = shared_space(cleo, name="Club")

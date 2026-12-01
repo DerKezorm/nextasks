@@ -28,35 +28,10 @@
     "final": "Das lässt sich nicht rückgängig machen.",
     "done": "Fertig"
   },
-  "members": {
-    "title": "Mitglieder",
-    "titleOf": "Mitglieder von „{{space}}“",
-    "you": "(du)",
-    "manager": "Verwalter",
-    "member": "Mitglied",
-    "roleOf": "Rolle von {{name}}",
-    "removeName": "{{name}} entfernen",
-    "removeTitle": "{{name}} aus „{{space}}“ entfernen?",
-    "removeText": "{{name}} hat sofort keinen Zugriff mehr auf den Bereich und seine Listen. Zurück geht es nur mit einer neuen Einladung.",
-    "remove": "Entfernen",
-    "rolesHint": "Verwalter laden ein, entfernen und ändern den Bereich. Mitglieder dürfen alles mit Listen und Aufgaben.",
-    "inviteTitle": "Einladen",
-    "inviteText": "Ein Link für eine Person, 7 Tage gültig. Wer ihn öffnet, meldet sich an oder legt ein Konto an und ist dann im Bereich.",
-    "makeLink": "Einladungslink erstellen",
-    "link": "Einladungslink",
-    "copy": "Kopieren",
-    "copied": "Kopiert",
-    "inviteOpen": "Offener Link von {{name}}, gültig bis {{until}}",
-    "withdraw": "Zurückziehen",
-    "mailTitle": "Per Mail einladen",
-    "mailText": "nextasks schickt den Link an diese Adresse. Er gilt 7 Tage und einmal.",
-    "mailAddress": "Mailadresse",
-    "mailSend": "Einladung schicken",
-    "mailSent": "Einladung an {{email}} geschickt.",
+  "share": {
     "leave": "Bereich verlassen",
     "leaveTitle": "„{{space}}“ verlassen?",
-    "leaveText": "Du siehst die Listen des Bereichs danach nicht mehr. Zurück kommst du nur mit einer neuen Einladung.",
-    "leaveAsk": "Bereich verlassen …"
+    "leaveText": "Du siehst die Listen des Bereichs danach nicht mehr. Zurück kommst du nur, wenn ihn jemand wieder mit dir teilt."
   },
   "sidebar": {
     "label": "Seitenleiste",
@@ -1287,11 +1262,10 @@
     "rename": "Umbenennen",
     "newTaskHere": "Neue Aufgabe hier",
     "deleteSection": "Abschnitt löschen",
-    "invite": "Einladen …",
     "leave": "Bereich verlassen …",
     "editList": "Name, Farbe, Symbol …",
     "editSpace": "Name, Farbe, Symbol …",
-    "members": "Mitglieder …",
+    "share": "Teilen …",
     "editFilter": "Name, Bedingungen …"
   },
   "notes": {

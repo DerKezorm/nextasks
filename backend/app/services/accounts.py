@@ -244,7 +244,7 @@ def join_space(db: Session, invite: Invite, account: Account) -> bool:
         return False
     with cursor.WRITE_LOCK:
         spaces.join(db, space, account.id, SPACE_MEMBER)
-        _tell_joined(db, space, account)
+        tell_joined(db, space, account)
         db.flush()
     logger.info("Invite used name=%s space_id=%s", account.name, invite.space_id)
     return True
@@ -271,7 +271,7 @@ def redeem(db: Session, invite: Invite, account: Account, *, consumed: bool = Fa
         cursor.touched_everybody()
 
 
-def _tell_joined(db: Session, space: Space, joined: Account) -> None:
+def tell_joined(db: Session, space: Space, joined: Account) -> None:
     """The other members hear on the channels they chose for ``joined`` (``services/notifyprefs.py``); in the
     caller's transaction."""
     from . import clock, messages, notifyprefs, outbox, spaces

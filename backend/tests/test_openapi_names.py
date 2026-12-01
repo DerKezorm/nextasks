@@ -19,6 +19,12 @@ CHANGED_WITH_THE_BEHAVIOUR = {
     "PUT /api/accounts/{account_id}/role": "Make an account operator or member (several operators are allowed)",
 }
 
+#: Ways taken away on purpose, with what took them: since 0.10.0 the page shares a space with the accounts of the
+#: server (the module teilen) and mails no invitations into a space (plan "Teilen – Modul", decision 6). Only the page
+#: used this way; the app's invitations (``/api/app/1/spaces/{id}/invites``) stay for the iPhone app of before.
+TAKEN_AWAY = {"POST /api/spaces/{space_id}/invites"}
+SCHEMAS_TAKEN_AWAY = {"SpaceInviteIn"}
+
 
 def _ref(schema: dict[str, Any] | None) -> str | None:
     if not schema:
@@ -53,6 +59,8 @@ def test_every_way_of_before_keeps_its_names() -> None:
     wrong = []
     for way, before in BEFORE["operations"].items():
         found = now.get(way)
+        if found is None and way in TAKEN_AWAY:
+            continue
         if found is None:
             wrong.append(f"{way}: gone")
             continue
@@ -63,4 +71,11 @@ def test_every_way_of_before_keeps_its_names() -> None:
 
 def test_every_schema_of_before_is_still_there() -> None:
     schemas = set(app.openapi()["components"]["schemas"])
-    assert [name for name in BEFORE["schemas"] if name not in schemas] == []
+    assert [name for name in BEFORE["schemas"] if name not in schemas and name not in SCHEMAS_TAKEN_AWAY] == []
+
+
+def test_what_was_taken_away_is_really_gone() -> None:
+    """The list above never hides a way that is still there."""
+    now = _names()
+    assert [way for way in TAKEN_AWAY if way in now] == []
+    assert [name for name in SCHEMAS_TAKEN_AWAY if name in app.openapi()["components"]["schemas"]] == []

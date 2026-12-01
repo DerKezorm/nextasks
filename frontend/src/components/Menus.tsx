@@ -2,19 +2,23 @@
  * What the context menu offers on a task, a list, a space and an own filter: the actions the web has elsewhere already (the "…"
  * menus, the detail, the dialogs), nothing the server could not do. A member sees no manager's entries.
  */
-import { Bell, Bookmark, CalendarDays, Check, ChevronsUp, Columns3, Eye, EyeOff, FolderInput, FolderPlus, Link2, List as ListIcon, ListPlus, ListTree, LogOut, PanelRightOpen, Pencil, RotateCcw, SquareArrowOutUpRight, Star, Trash2, UserPlus, Users } from 'lucide-react'
+import { Bell, Bookmark, CalendarDays, Check, ChevronsUp, Columns3, Eye, EyeOff, FolderInput, FolderPlus, Link2, List as ListIcon, ListPlus, ListTree, LogOut, PanelRightOpen, Pencil, RotateCcw, SquareArrowOutUpRight, Star, Trash2, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 
+import { ApiError } from '../api/client'
 import { deleteFilter, dueChange, moveList, moveReminder, setFilterHidden, setPref, setSpaceHidden, siblingsAt, trashReminder } from '../lib/actions'
 import { copyText } from '../lib/copy'
 import { localDay } from '../lib/due'
+import { errorText } from '../lib/errors'
 import { useFocusOffered } from '../lib/focus'
+import { showNotice } from '../lib/notice'
 import { assignable } from '../lib/shared'
 import { parkReminder, SOMEDAY_ICON } from '../lib/someday'
 import { colorOf, iconFor } from '../lib/look'
 import { useEngine, useView } from '../state/sync'
 import { addDays } from '../sync/repeat'
+import { AppError } from '../sync/transport'
 import { offered, pickAssignee } from '../sync/rotation'
 import type { Filter, List, Reminder, Space } from '../sync/types'
 import type { Question } from './ConfirmDialog'
@@ -176,6 +180,7 @@ export function useSpaceMenu(space: Space) {
   const engine = useEngine()
   const shell = useShell()
   const navigate = useNavigate()
+  const leave = useLeaveSpace()
   const hide = useHideSpace()
   return useContextMenu((): MenuItems => {
     const manager = space.role === 'manager'
@@ -186,9 +191,8 @@ export function useSpaceMenu(space: Space) {
       manager && { label: t('menu.editSpace'), icon: Pencil, run: () => shell.editSpace(space.id) },
       { label: t('space.hide'), icon: EyeOff, run: () => hide(space.id) },
       !space.private && 'line',
-      !space.private && { label: t('menu.members'), icon: Users, run: () => shell.members(space.id) },
-      !space.private && manager && { label: t('menu.invite'), icon: UserPlus, run: () => shell.members(space.id) },
-      !space.private && { label: t('menu.leave'), icon: LogOut, run: () => shell.members(space.id) },
+      !space.private && manager && { label: t('menu.share'), icon: Users, run: () => shell.share(space.id) },
+      !space.private && { label: t('menu.leave'), icon: LogOut, run: () => leave(space.id) },
       !space.private && manager && 'line',
       !space.private &&
         manager && {
@@ -238,4 +242,33 @@ export function useFilterMenu(filter: Filter) {
 export function useTrashMenu(restore: (() => void) | null) {
   const { t } = useTranslation()
   return useContextMenu((): MenuItems => (restore ? [{ label: t('trash.restore'), icon: RotateCcw, run: restore }] : []))
+}
+
+function codeOf(error: unknown): string {
+  return error instanceof AppError || error instanceof ApiError ? error.code : 'internal_error'
+}
+
+/** "Leave the space …" (everybody in a shared space, since 0.10.0 outside the dialog "Share", which only who manages
+ * the space sees): the question, then out of the space on the way of before (`DELETE /api/app/1/spaces/{id}/members/
+ * {me}`: alone in a space one may still go, the space then waits 30 days) and to "Today". */
+export function useLeaveSpace(): (spaceId: string) => void {
+  const { t } = useTranslation()
+  const engine = useEngine()
+  const view = useView()
+  const shell = useShell()
+  const navigate = useNavigate()
+  return (spaceId: string) => {
+    const space = view.space(spaceId)
+    if (!space) return
+    shell.ask({
+      title: t('share.leaveTitle', { space: space.name }),
+      text: t('share.leaveText'),
+      confirm: t('share.leave'),
+      run: () =>
+        void engine.call('DELETE', `/spaces/${spaceId}/members/${view.me}`).then(
+          () => navigate('/today'),
+          (error: unknown) => showNotice({ text: errorText(codeOf(error)) }),
+        ),
+    })
+  }
 }

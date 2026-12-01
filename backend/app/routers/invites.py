@@ -1,8 +1,10 @@
 """Invitations in the browser: the page behind a link (``/invite/<secret>``), the operator's invitations into nextasks
 without a space, and the notices an account should see once.
 
-Invitations into a space are made by its managers through ``/api/app/1/spaces/{id}/invites`` (``routers/app1.py``)
-or, mailed, through ``POST /api/spaces/{id}/invites``. Whoever opens a link signs in or makes an account (with a
+Invitations into a space are made by its managers through ``/api/app/1/spaces/{id}/invites`` (``routers/app1.py``),
+since 0.10.0 only for the iPhone app of before: the page shares a space with the accounts of the server (the shared
+module teilen, ``services/teilen_store.py``) and mails no invitations into a space any more (plan "Teilen – Modul",
+decision 6: new accounts come from the operator). Whoever opens a link signs in or makes an account (with a
 password here, or through a provider with ``?invite=`` at ``/api/oidc/{slug}/start``) and becomes a member. Paths of
 the contract: ``GET /api/invites/{secret}`` and ``POST /api/invites/{secret}/accept``; the paths of the old nextasks
 (``/api/invite/{token}``, with ``POST`` making an account and ``/join``) stay for the account page.
@@ -27,8 +29,8 @@ from sqlalchemy import func, select
 
 from ..deps import Account, DbSession, OperatorAccount, client_ip
 from ..errors import detail, error
+from ..models import MANAGER, Invite, Notice, Space, utcnow
 from ..models import Account as AccountRow
-from ..models import Invite, Notice, Space, utcnow
 from ..security import MIN_PASSWORD, SESSION_COOKIE, brake, session_account
 from ..services import accounts, kontenpost, post_store, settings_service, spaces
 from ..services.accounts import AccountError
@@ -167,80 +169,13 @@ def invite(payload: InviteIn, request: Request, operator: OperatorAccount, db: D
     return {**_invite_view(row, db), "link": link, "sent": sent}
 
 
-class SpaceInviteIn(BaseModel):
-    email: str = Field(max_length=255)
-    #: How the person is called (optional; the form of the person invited shows it).
-    display_name: str = Field(default="", max_length=200)
-    #: The language the inviter's page shows: the mail's, when neither the receiver nor the inviter has one.
-    language: str = Field(default="", max_length=16)
-
-
-@router.post("/spaces/{space_id}/invites", status_code=201,
-             summary="A link for one person into a space, sent by mail (managers; the web only)")
-def invite_to_space(space_id: Annotated[str, PathParam(max_length=36)], payload: SpaceInviteIn, request: Request,
-                    account: Account, db: DbSession) -> dict[str, Any]:
-    """The same invitation as ``POST /api/app/1/spaces/{id}/invites`` (seven days, once), mailed to an address
-    through the operator's server. The contract of the app stays as it is; this is the web's way to mail it."""
-    space = db.get(Space, space_id)
-    role = spaces.role_of(db, account.id, space_id) if space is not None else None
-    if space is None or role is None:
-        raise error("not_found", "Not found.", 404)
-    if role != "manager":
-        raise error("forbidden", "Only a manager of this space may do this.", 403)
-    if space.private:
-        raise error("private_space", "The space Private is not shared.", 403)
-    if not settings_service.get(db, "invites_enabled"):
-        raise error("invites_disabled", "The operator has switched invitations off.", 403)
-    email = payload.email.strip()
-    if not accounts.EMAIL_PATTERN.match(email):
-        raise error("invalid_email", "This is not a mail address.", 422)
-    if not post_store.configured(db):
-        raise error("mail_off", "No mail server is set up.", 409)
-    if not settings_service.public_url(db):
-        raise error("public_url_missing", "Mail needs the public address of nextasks; the operator sets it.", 409)
-    key = f"invite-mail:{account.id}"
-    if brake.wait_seconds(key, MAILS_PER_HOUR):
-        raise error("too_many_attempts", "Too many invitation mails. Try again later.", 429)
-    brake.failed(key)
-    own = db.get(AccountRow, account.id)
-    assert own is not None
-    # Into a space it may also reach somebody with an account (who joins signed in): no check against the
-    # addresses of the accounts (``invite_values(..., existing_ok=True)``).
-    try:
-        email, shown = konten_invites.invite_values(KontenStore(db), email=email,
-                                                    display_name=check_display_name(payload.display_name),
-                                                    existing_ok=True)
-    except nexkonten.AccountError as exc:
-        raise fail(exc) from exc
-    try:
-        row, token = accounts.create_invite(db, own, space_id=space.id, days=7, email=email, display_name=shown)
-    except AccountError as exc:
-        raise fail(exc) from exc
-    link = link_of(db, request, token)
-    known = db.scalar(select(AccountRow).where(func.lower(AccountRow.email) == email.lower()).limit(1))
-    language = post_store.mail_language(known.language if known else "", known.browser_language if known else "",
-                                    own.language, payload.language, own.browser_language)
-    try:
-        post_store.send_invite(db, email, link, by=own.display_name or own.name, space=space.name,
-                           until=row.expires_at.date(), language=language, days=7, member=known is not None)
-    except post_store.MailError as exc:
-        db.delete(row)
-        db.commit()
-        raise error(exc.code, str(exc), 502) from exc
-    row.mailed = True
-    db.commit()
-    logger.info("Invitation into a space mailed space_id=%s by=%s", space.id, own.name)
-    return {"id": row.id, "link": link, "expires_at": format_stamp(row.expires_at), "email": email,
-            "display_name": shown, "sent": True}
-
-
 @router.delete("/invites/{invite_id}", status_code=204, summary="Withdraw an invitation")
 def withdraw(invite_id: Annotated[int, PathParam(ge=1)], account: Account, db: DbSession) -> None:
     row = db.get(Invite, invite_id)
     allowed = row is not None and (
         account.role == "operator" and row.space_id is None
         or row.created_by == account.id
-        or (row.space_id is not None and spaces.role_of(db, account.id, row.space_id) == "manager")
+        or (row.space_id is not None and spaces.role_of(db, account.id, row.space_id) == MANAGER)
     )
     if row is None or not allowed:
         raise error("not_found", "Not found.", 404)

@@ -71,12 +71,15 @@ token of a connection).
 ### `GET /api/v1/spaces`
 
 The spaces the token may see, by name: `{"spaces": [{"id", "name", "icon", "role": "admin"|"member",
-"writable": true, "shared": true, "hidden": false}]}`. `hidden`: the account hid the space for itself (it still counts
-here; a program decides whether to show it).
+"level": "manage"|"edit", "writable": true, "shared": true, "hidden": false}]}`. `hidden`: the account hid the space for
+itself (it still counts here; a program decides whether to show it). `level` (since 0.10.0) is the same as `role` in the
+words of sharing, the same in every nex app: `manage` shares and changes the space, `edit` does everything with its
+lists and tasks.
 
 ### `GET /api/v1/spaces/{id}/members`
 
-Who may be assigned in this space: `{"members": [{"id", "name", "display_name", "role": "admin"|"member"}]}`, by
+Who may be assigned in this space: `{"members": [{"id", "name", "display_name", "role": "admin"|"member",
+"level": "manage"|"edit"}]}`, by
 display name. Exactly the accounts `assignees` takes there. In the account's own "Private" only the account itself
 (tasks there take no assignees). A space the token does not see, or one in the bin, answers `404 not_found`. Everybody
 listed shares the space with the token's account, so their names are shown as on every other way out.

@@ -116,9 +116,11 @@ function ListBody({ list }: { list: List }) {
                       {symbol(Bell)} <span className="min-w-0 flex-1">{t('list.notifyOn')}</span>
                       <Check className={'h-4 w-4 shrink-0 ' + (pref.notify_changes ? '' : 'invisible')} aria-hidden />
                     </button>
-                    <button type="button" className="nt-menu-item" role="menuitem" onClick={() => (close(), shell.members(space.id))}>
-                      {symbol(Users)} {t('members.title')}
-                    </button>
+                    {space.role === 'manager' && (
+                      <button type="button" className="nt-menu-item" role="menuitem" onClick={() => (close(), shell.share(space.id))}>
+                        {symbol(Users)} {t('menu.share')}
+                      </button>
+                    )}
                   </>
                 )}
                 <div className="nt-menu-line" role="separator" />
