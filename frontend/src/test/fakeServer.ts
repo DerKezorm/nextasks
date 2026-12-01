@@ -752,11 +752,13 @@ export class FakeServer {
     return error(404, 'not_found')
   }
 
-  /** The routes of the shared module teilen as nextasks mounts them (`/api/sharing`): every other account with its
-   * name, a space without an owner, the levels `edit`/`manage` (stored here in the contract's words `member`/
-   * `manager`), only who manages it sees the dialog, the last manager stays. */
+  /** The routes of the shared module teilen as nextasks mounts them (`/api/sharing`, and `/api/app/1/sharing` for the
+   * page's "Leave space …"): every other account with its name, a space without an owner, the levels `edit`/`manage`
+   * (stored here in the contract's words `member`/`manager`), only who manages it sees the dialog, anybody in it leaves,
+   * the last manager stays while others are in it, alone one leaves, never "Private" (teilen 0.1.1). */
   private sharingCall(method: string, path: string, body: Data, account: number | null): Answer {
     if (account === null) return error(401, 'sign_in_required')
+    path = path.replace(`${BASE}/sharing/`, '/api/sharing/')
     const person = (id: number) => {
       const found = this.accounts.get(id)!
       const name = found.name ?? found.username
@@ -768,6 +770,21 @@ export class FakeServer {
     const mine = found ? this.member(found[1], account) : undefined
     if (!found || !space || !mine) return error(404, 'share_not_found')
     const spaceId = found[1]
+    const others = (id: number) => this.membersOf(spaceId).some((other) => other !== id)
+    const refusal = (id: number): string | null =>
+      this.member(spaceId, id)?.data.role !== 'manager' || this.managers(spaceId).some((other) => other !== id)
+        ? null
+        : others(id)
+          ? 'share_last_manager'
+          : space.data.private
+            ? 'share_alone'
+            : null
+    if (method === 'DELETE' && Number(found[2]) === account) {
+      const refused = refusal(account)
+      if (refused) return error(409, refused)
+      this.leave(spaceId, account)
+      return { status: 204 }
+    }
     if (mine.data.role !== 'manager') return error(403, 'share_not_allowed')
     if (space.data.private) return error(409, 'share_not_shareable')
     const levelOf = (id: number) => (this.member(spaceId, id)?.data.role === 'manager' ? 'manage' : 'edit')
@@ -779,7 +796,7 @@ export class FakeServer {
         default_level: 'edit',
         owner: null,
         people: this.membersOf(spaceId).map((id) => ({ person: person(id), level: levelOf(id), since: null })),
-        me: { id: account, level: 'manage', operator: this.accounts.get(account)!.operator },
+        me: { id: account, level: 'manage', operator: this.accounts.get(account)!.operator, may_leave: refusal(account) === null, leave_refused: refusal(account) },
         guest: { offered: false, allowed: false, link: null },
       },
     })
@@ -1318,7 +1335,7 @@ export class FakeServer {
     if (join && method === 'GET') return this.inviteOffer(join[1])
     const locale = path.match(/^\/api\/locales\/([^/]+)$/)
     if (locale) return this.localeCall(method, decodeURIComponent(locale[1]), body, account, headers)
-    if (path.startsWith('/api/sharing/')) return this.sharingCall(method, path, json, account)
+    if (path.startsWith('/api/sharing/') || path.startsWith(`${BASE}/sharing/`)) return this.sharingCall(method, path, json, account)
     if (!path.startsWith(BASE)) return this.old(method, path, json) ?? error(404, 'not_found')
     if (account === null) return error(401, 'not_signed_in')
     if (headers['x-nextasks-client'] !== undefined && headers['x-nextasks-client'] !== 'web') return error(403, 'bad_client')

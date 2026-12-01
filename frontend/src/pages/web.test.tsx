@@ -845,6 +845,38 @@ describe('spaces and people', () => {
     await click(document.querySelector('[data-testid="confirm-go"]'))
     await settle()
     expect(server.member(family, alex)).toBeFalsy()
+    expect(server.requests.some((r) => r.method === 'DELETE' && r.path === `/api/app/1/sharing/space/${family}/people/${alex}`)).toBe(true)
+    expect(where.path).toBe('/today')
+  })
+
+  it('shows the manager\'s own row in "Share …" only to read, and why the last manager stays (teilen 0.1.1)', async () => {
+    const { server, family } = world()
+    const page = await mount(server, '/today')
+    await click(page.querySelector(`[data-space="${family}"] button[aria-label="More about “Family”"]`))
+    await click(button(page, 'Share …'))
+    await settle()
+    const mine = document.querySelector('[data-testid="share-me"]') as HTMLElement
+    expect(mine.textContent).toContain('Robin')
+    expect(mine.textContent).toContain('You')
+    expect(mine.querySelector('select')).toBeNull()
+    expect(document.querySelector('[data-testid="share-leave"]')).toBeNull()
+    expect(mine.textContent).toContain('Give somebody else “Manage” first')
+  })
+
+  it('leaves a space from its own row in "Share …" once somebody else manages it, then "Today"', async () => {
+    const { server, family, robin, alex } = world()
+    server.member(family, alex)!.data.role = 'manager'
+    const page = await mount(server, '/today')
+    await click(page.querySelector(`[data-space="${family}"] button[aria-label="More about “Family”"]`))
+    await click(button(page, 'Share …'))
+    await settle()
+    await click(document.querySelector('[data-testid="share-leave"]'))
+    const ask = document.querySelector('[data-testid="share-leave-ask"]') as HTMLElement
+    expect(ask.textContent).toContain('Leave “Family”?')
+    await click([...ask.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Leave') ?? null)
+    await settle()
+    expect(server.member(family, robin)).toBeFalsy()
+    expect(server.requests.some((r) => r.method === 'DELETE' && r.path === `/api/sharing/space/${family}/people/${robin}`)).toBe(true)
     expect(where.path).toBe('/today')
   })
 

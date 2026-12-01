@@ -1,7 +1,8 @@
-"""Sharing a space through the shared module teilen (0.10.0; plan "Teilen – Modul", nexlore): what the module's
-contract (``tests/nexteilen``) cannot prove for a space, because a space has no owner (T3), and what nextasks keeps
-around it: the levels of before become the module's without a loss, the app interface keeps its words for the iPhone app
-of before, the page mails no invitation into a space any more."""
+"""Sharing a space through the shared module teilen (0.10.0; plan "Teilen – Modul", nexlore): what goes beyond the
+module's contract (``tests/nexteilen``, which since teilen 0.1.1 proves the form of a thing without an owner, T3) for a
+space of nextasks: the exact dialog, the members and roles behind a share, "Private", leaving alone into the 30 days,
+and what nextasks keeps around it: the levels of before become the module's without a loss, the app interface keeps
+its words for the iPhone app of before, the page mails no invitation into a space any more."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, text, update
 
 from app.db import SessionLocal, engine, init_db
-from app.models import Account, Member, Space
+from app.models import Account, Member, Space, utcnow
 from app.services import backups, teilen_store
 from app.vendor.nexpost import testing
 
@@ -58,6 +59,8 @@ def test_the_manager_sees_the_dialog_of_a_space_without_an_owner_and_itself_amon
     assert body["owner"] is None and body["me"]["level"] == "manage"
     assert [(row["person"]["id"], row["level"]) for row in body["people"]] == [(anna_account.id, "manage")]
     assert body["guest"]["offered"] is False
+    # Alone in it she may leave (the space then waits 30 days for nobody, teilen 0.1.1 ``alone_may_leave``).
+    assert body["me"]["may_leave"] is True and body["me"]["leave_refused"] is None
 
 
 def test_sharing_a_space_makes_a_member_at_once_and_mails_once() -> None:
@@ -103,27 +106,35 @@ def test_the_last_manager_stays_and_cannot_change_itself() -> None:
         assert db.get(Member, (space, anna_account.id)) is None
 
 
-def test_taking_a_share_back_hides_the_space_and_the_tasks_of_its_assignees() -> None:
-    _anna_account, anna = person("anna")
-    ben_account, ben = person("ben")
-    space = _space(anna)
-    _share(anna, space, ben_account, "edit")
-    assert space in _seen(ben)
-    back = anna.delete(f"{SHARE}/space/{space}/people/{ben_account.id}")
-    assert back.status_code == 200 and [row["person"]["id"] for row in back.json()["people"]] != [ben_account.id]
-    assert ben_account.id not in [row["person"]["id"] for row in back.json()["people"]]
-    assert space not in _seen(ben)
-
-
 def test_private_is_never_shared_and_a_space_of_others_says_nothing() -> None:
-    _anna_account, anna = person("anna")
+    anna_account, anna = person("anna")
     ben_account, ben = person("ben")
     private, _first = private_space(anna)
     refused = _share(anna, private, ben_account, "edit")
     assert refused.status_code == 409 and _code(refused) == "share_not_shareable"
+    # Nobody leaves "Private", although alone in a space one may leave it.
+    kept = anna.delete(f"{SHARE}/space/{private}/people/{anna_account.id}")
+    assert kept.status_code == 409 and _code(kept) == "share_alone"
+    assert private in _seen(anna)
     hers = _space(anna)
     assert ben.get(f"{SHARE}/space/{hers}").status_code == 404
     assert ben.get(f"{SHARE}/space/not-a-space").status_code == 404
+
+
+def test_a_deleted_space_is_left_by_nobody_and_says_nothing() -> None:
+    """teilen 0.1.1 lets people leave a thing in the trash where the store lists their shares; a deleted space lists
+    none, so leaving it answers as for any space one does not see."""
+    _anna_account, anna = person("anna")
+    ben_account, ben = person("ben")
+    space = _space(anna)
+    _share(anna, space, ben_account, "edit")
+    with SessionLocal() as db:
+        db.execute(update(Space).where(Space.id == space).values(deleted_at=utcnow()))
+        db.commit()
+    left = ben.delete(f"{SHARE}/space/{space}/people/{ben_account.id}")
+    assert left.status_code == 404 and _code(left) == "share_not_found"
+    with SessionLocal() as db:
+        assert db.get(Member, (space, ben_account.id)) is not None
 
 
 def test_every_account_is_offered_with_its_name_even_without_a_space_in_common() -> None:
@@ -173,15 +184,32 @@ def test_the_page_mails_no_invitation_and_the_app_link_still_works() -> None:
     assert state(ben)[("space", space)]["data"]["role"] == "member"
 
 
-def test_leaving_alone_on_the_way_of_before_still_leaves_the_space_to_its_30_days() -> None:
-    """"Leave the space" of the page and of the app of before: alone in a space, its last manager may go (the space
-    waits 30 days for nobody); the module's way keeps it (``share_last_manager``)."""
+def test_leaving_alone_leaves_the_space_to_its_30_days_on_both_ways() -> None:
+    """"Leave the space": alone in a space, its last manager may go, and the space waits 30 days for nobody; on the
+    module's way (the page, since teilen 0.1.1 ``alone_may_leave``) as on the way of the iPhone app of before."""
     anna_account, anna = person("anna")
     space = _space(anna)
-    assert anna.delete(f"{SHARE}/space/{space}/people/{anna_account.id}").status_code == 409
-    assert anna.delete(f"{API}/spaces/{space}/members/{anna_account.id}").status_code == 204
+    assert anna.delete(f"{SHARE}/space/{space}/people/{anna_account.id}").status_code == 204
+    assert space not in _seen(anna)
+    before = _space(anna, "Before")
+    assert anna.delete(f"{API}/spaces/{before}/members/{anna_account.id}").status_code == 204
     with SessionLocal() as db:
         assert db.get(Space, space).orphaned_at is not None
+        assert db.get(Space, before).orphaned_at is not None
+        assert db.scalars(select(Member).where(Member.space_id == space)).all() == []
+
+
+def test_leaving_on_the_app_interface_follows_the_module_too() -> None:
+    """The page's "Leave space …" goes the module's way under ``/api/app/1/sharing`` (the session counts there as
+    everywhere under ``/api/app/1``): a member leaves, the last manager stays while others are in it."""
+    anna_account, anna = person("anna")
+    ben_account, ben = person("ben")
+    space = _space(anna)
+    _share(anna, space, ben_account, "edit")
+    stays = anna.delete(f"{API}/sharing/space/{space}/people/{anna_account.id}")
+    assert stays.status_code == 409 and _code(stays) == "share_last_manager"
+    assert ben.delete(f"{API}/sharing/space/{space}/people/{ben_account.id}").status_code == 204
+    assert space not in _seen(ben) and space in _seen(anna)
 
 
 # --- The levels of before ------------------------------------------------------------------------------------------

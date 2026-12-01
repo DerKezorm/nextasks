@@ -25,6 +25,7 @@ import type { Question } from './ConfirmDialog'
 import { useContextMenu, type MenuItems } from './ContextMenu'
 import { personName } from './People'
 import { useShell } from './Shell'
+import { useShareTexts } from '../vendor/nexteilen/teilen'
 
 type T = (key: string, values?: Record<string, unknown>) => string
 
@@ -249,10 +250,12 @@ function codeOf(error: unknown): string {
 }
 
 /** "Leave the space …" (everybody in a shared space, since 0.10.0 outside the dialog "Share", which only who manages
- * the space sees): the question, then out of the space on the way of before (`DELETE /api/app/1/spaces/{id}/members/
- * {me}`: alone in a space one may still go, the space then waits 30 days) and to "Today". */
+ * the space sees): the question, then out of the space on the module's way (`DELETE /api/app/1/sharing/space/{id}/
+ * people/{me}`, teilen 0.1.1: alone in a space one may go, the space then waits 30 days; the last manager stays while
+ * others are in it) and to "Today". A refusal speaks the module's words. */
 export function useLeaveSpace(): (spaceId: string) => void {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const shareTexts = useShareTexts(i18n.language)
   const engine = useEngine()
   const view = useView()
   const shell = useShell()
@@ -265,9 +268,12 @@ export function useLeaveSpace(): (spaceId: string) => void {
       text: t('share.leaveText'),
       confirm: t('share.leave'),
       run: () =>
-        void engine.call('DELETE', `/spaces/${spaceId}/members/${view.me}`).then(
+        void engine.call('DELETE', `/sharing/space/${encodeURIComponent(spaceId)}/people/${view.me}`).then(
           () => navigate('/today'),
-          (error: unknown) => showNotice({ text: errorText(codeOf(error)) }),
+          (error: unknown) => {
+            const code = codeOf(error)
+            showNotice({ text: (shareTexts.error as Record<string, string>)[code] ?? errorText(code) })
+          },
         ),
     })
   }

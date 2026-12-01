@@ -5,9 +5,9 @@ The contract tests in ``backend/tests/nexteilen/`` run the module inside nextask
 (``edit``/``manage``, no guest link), the space "Private" as what cannot be shared, the spaces of ``/api/app/1/changes``
 as what a person sees. The database is the one of the test session (``tests/conftest.py`` empties it before every test).
 
-A space has no owner (plan "Teilen – Modul", T3): the account that made it is its first manager. Four contract tests
-take the thing for one with an owner (``owner`` in the answer, ``me.level`` ``owner``, ``share_owner``); nextasks marks
-them as expected failures in ``tests/conftest.py`` and proves the same for a space in ``tests/test_teilen.py``.
+A space has no owner (plan "Teilen – Modul", T3): the account that made it is its first manager (``has_owner`` false,
+teilen 0.1.1); the contract proves the form of such a thing (no owner in the answer, the own row, the last manager,
+leaving alone), with no expected failure.
 """
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ class Adapter(StandardAdapter):
     prefix = "/api/sharing"
     app_prefix: str | None = "/api/app/1/sharing"
     hello: str | None = "/api/app/1/hello"
+    has_owner = False
 
     def start(self) -> None:
         from app.db import SessionLocal

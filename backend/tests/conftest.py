@@ -83,26 +83,6 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
     _nearest_conftest(item.path)
 
 
-#: Contract tests of the module teilen 0.1.0 that take the shared thing for one with an owner (``owner`` in the answer,
-#: ``me.level`` ``owner``, ``share_owner``, nobody but the new person in ``people``). A space of nextasks has none (plan "Teilen – Modul", T3): they fail here
-#: by the module's own rule, strictly (a module that learns spaces makes them pass, and this list must go).
-#: ``tests/test_teilen.py`` proves the same for a space. Reported to the module (bauplaene teilen 0.1.0).
-TEILEN_OWNER_ONLY = {
-    "test_the_owner_sees_the_dialog_with_levels_of_the_module_and_itself_on_top",
-    "test_nobody_shares_with_the_owner_or_a_blocked_or_unknown_account",
-    "test_a_person_leaves_on_its_own_and_the_owner_cannot",
-    "test_the_checks_of_the_module_agree_with_the_app",
-    "test_sharing_gives_access_in_the_app_and_mails_the_person_once",
-    "test_taking_a_share_back_ends_the_access_at_once",
-}
-
-
-def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    for item in items:
-        if item.path.parent.name == "nexteilen" and item.name in TEILEN_OWNER_ONLY:
-            item.add_marker(pytest.mark.xfail(strict=True, reason="a space of nextasks has no owner (teilen T3)"))
-
-
 @pytest.fixture(scope="session", autouse=True)
 def schema() -> None:
     init_db()

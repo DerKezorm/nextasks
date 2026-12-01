@@ -1,8 +1,10 @@
 """The shared module teilen (``vendor/nexteilen``) over nextasks' own tables: a space is the thing, ``members`` holds
 who has it at which level, the accounts are the people.
 
-A space has no owner (plan "Teilen – Modul", T3): the people with ``manage`` share it, and the last of them stays. The
-space "Private" of an account is never shared. There are two levels, ``edit`` (lists, sections, tasks) and ``manage``
+A space has no owner (plan "Teilen – Modul", T3): the people with ``manage`` share it, and the last of them stays
+while others are in it. Alone in a space, its last person may leave it (``alone_may_leave``, teilen 0.1.1): the space
+then waits 30 days for nobody and goes (``spaces.leave``), as "Leave the space" always did. The space "Private" of an
+account is never shared and never left. There are two levels, ``edit`` (lists, sections, tasks) and ``manage``
 (that, and sharing, renaming, deleting the space); no guest link (decision 7).
 
 The levels are the module's names since 0.10.0; before they were ``member`` and ``manager``. ``migrate_levels`` turns
@@ -54,6 +56,7 @@ def configure() -> None:
             guest=False,
             phrase={"de": "den Bereich „{name}“", "en": "the space “{name}”", "fr": "l’espace « {name} »"},
             thing_id=_space_id,
+            alone_may_leave=True,
         ),),
     ))
 
@@ -117,6 +120,10 @@ class TeilenStore:
                                levels=() if space.private else None, guest=False, link=f"/?space={space.id}")
 
     def shares(self, kind: str, thing_id: Any) -> list[nexteilen.Share]:
+        # A deleted space lists nobody: it went for all its members at once, nobody leaves it afterwards (teilen 0.1.1
+        # lets people leave a thing in the trash only where the store lists their shares there).
+        if self._space(thing_id) is None:
+            return []
         rows = self.db.execute(
             select(Member).join(Account, Account.id == Member.account_id)
             .where(Member.space_id == str(thing_id), Account.deleted_at.is_(None))
