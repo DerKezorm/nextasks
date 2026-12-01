@@ -1,4 +1,25 @@
 {
+  "0.10.0": {
+    "lead": "You now share spaces as in every nex app: tap a person’s picture, and they are in at once.",
+    "sections": [
+      {
+        "title": "Share instead of invite",
+        "where": "Sidebar › “…” at the space › Share …",
+        "body": "The dialog “Share” shows every account of the server with picture and name. The search finds a person by name or by their whole mail address, without showing anybody’s address. One tap shares the space, and the person gets a mail. Under “Has access” you change who may do what, or take access back. New people are added by the operator under Settings › Server › Accounts; invitation links and invitations by mail are gone from the browser."
+      },
+      {
+        "title": "Edit and Manage",
+        "where": "Share … › Access",
+        "body": "“Member” is now “Edit”, “Manager” is now “Manage”, with the same rights as before: who edits may do everything with lists and tasks, who manages also shares and changes the space. Only those who manage see the dialog. A space always keeps at least one person who manages it. At its first start nextasks makes a backup and turns the rights over; nobody loses access."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "“Leave space …” is now right in the space’s menu.",
+      "The iPhone app from the App Store notices nothing: invitation links from the app keep working.",
+      "Programs see level (edit or manage) next to role under /api/v1 and in the AI tools."
+    ]
+  },
   "0.9.1": {
     "lead": "The coming iPhone and iPad app knows right away whether nextasks answers at an address.",
     "sections": [
