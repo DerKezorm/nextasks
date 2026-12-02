@@ -29,7 +29,6 @@
     "done": "Fertig"
   },
   "share": {
-    "leave": "Bereich verlassen",
     "leaveTitle": "„{{space}}“ verlassen?",
     "leaveText": "Du siehst die Listen des Bereichs danach nicht mehr. Zurück kommst du nur, wenn ihn jemand wieder mit dir teilt."
   },
@@ -1262,10 +1261,8 @@
     "rename": "Umbenennen",
     "newTaskHere": "Neue Aufgabe hier",
     "deleteSection": "Abschnitt löschen",
-    "leave": "Bereich verlassen …",
     "editList": "Name, Farbe, Symbol …",
     "editSpace": "Name, Farbe, Symbol …",
-    "share": "Teilen …",
     "editFilter": "Name, Bedingungen …"
   },
   "notes": {
@@ -1613,7 +1610,7 @@
       "list_tasks": "Aufgaben suchen",
       "read_task": "Aufgabe lesen",
       "list_comments": "Kommentare lesen",
-      "list_members": "Mitglieder eines Bereichs",
+      "list_members": "Mit wem ein Bereich geteilt ist",
       "create_task": "Aufgabe anlegen",
       "update_task": "Aufgabe ändern",
       "complete_task": "Aufgabe abhaken",

@@ -7,13 +7,14 @@
  *
  * Colours: the fixed ones of the data model, the own ones used last on this device and any other as `#rrggbb`.
  */
-import { Check, Search } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { hexOf, inkOn } from '../lib/color'
 import { useDevicePref } from '../lib/devicePref'
 import { COLOR_NAMES, fillOf, findSymbols, SYMBOL_GROUPS, type SymbolEntry } from '../lib/look'
+import { SearchField } from '../vendor/nexui'
 
 export function SymbolPicker({ value, onChange, color }: { value: string; onChange: (name: string) => void; color?: string }) {
   const { t } = useTranslation()
@@ -80,12 +81,11 @@ export function SymbolPicker({ value, onChange, color }: { value: string; onChan
   return (
     <fieldset>
       <legend className="nt-legend">{t('look.icon')}</legend>
-      <label className="relative mb-2 block">
-        <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-mist-500" aria-hidden />
-        <input
-          type="search"
+      <div className="mb-2">
+        {/* The kit's search field (ui 1.5.0): its X and Escape empty it; an empty one lets Escape close the dialog. */}
+        <SearchField
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onValue={setQuery}
           onKeyDown={(event) => {
             // Enter takes the only match instead of sending the form.
             if (event.key === 'Enter') {
@@ -93,12 +93,10 @@ export function SymbolPicker({ value, onChange, color }: { value: string; onChan
               if (found.length === 1) onChange(found[0].name)
             }
           }}
-          placeholder={t('look.iconSearch')}
-          aria-label={t('look.iconSearch')}
-          className="nt-field pl-8"
-          data-testid="symbol-search"
+          label={t('look.iconSearch')}
+          testId="symbol-search"
         />
-      </label>
+      </div>
       <div ref={grid} className="nt-scroll h-60 overflow-y-auto p-1.5" role="radiogroup" aria-label={t('look.icon')} onKeyDown={move} data-testid="symbol-grid">
         {searching ? (
           found.length > 0 ? (

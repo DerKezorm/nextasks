@@ -89,6 +89,7 @@ def state(db: DbSession, row: AccountRow) -> dict[str, Any]:
         "channels": shown,
         "reports": list(notifyprefs.REPORTS),
         "events": list(notifyprefs.EVENTS),
+        "ways": notifyprefs.ways_of(),
         "routes": notifyprefs.routes_of(db, row.id),
         "schedules": notifyprefs.schedules_of(db, row.id),
         "timezone": row.timezone or clock.zone_name(),

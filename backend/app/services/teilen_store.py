@@ -13,9 +13,10 @@ the old words for the iPhone app of before (``models.CONTRACT_ROLES``, ``records
 
 Sharing with an account makes it a member at once (``spaces.join``: it gets the whole space at its next sync, the others
 hear of it as of somebody who came through an invitation); taking it back or leaving is ``spaces.leave`` (it hears that
-everything of the space went, falls out of every ``assignees``). The module adds the mail "X shared Y with you" and the
-people of the server with their pictures, never their addresses. Invitations into a space are no more in the page
-(decision 6); the routes of the iPhone app of before stay (``routers/app1.py``).
+everything of the space went, falls out of every ``assignees``). The module adds the mail "X shared Y with you" (on
+from the start, switched off per person as the event ``shared`` by mail on My account › Notifications, ``share_mail``)
+and the people of the server with their pictures, never their addresses. Invitations into a space are no more in the
+page (decision 6); the routes of the iPhone app of before stay (``routers/app1.py``).
 """
 
 from __future__ import annotations
@@ -231,7 +232,17 @@ class TeilenStore:
             self._post = PostStore(self.db)
         return self._post
 
+    def share_mail(self, account: Any) -> bool:
+        """Whether the account wants the mail "X shared Y with you" (teilen 0.1.3, decision 8): the event ``shared`` by
+        mail on My account › Notifications, on from the start (``notifyprefs``)."""
+        from . import notifyprefs
+
+        if not str(account).lstrip("-").isdigit():
+            return True
+        return notifyprefs.is_on(self.db, int(account), "shared", "mail")
+
     def notify(self, account: Any) -> Any:
+        # Where the mail goes (address, language, mail server); whether it goes asks ``share_mail`` before.
         return self._post_store().recipient(account)
 
     def send(self, letter: Any) -> None:

@@ -177,7 +177,9 @@ export function useHideSpace(): (spaceId: string) => void {
 
 /** The menu of a space's head in the sidebar. */
 export function useSpaceMenu(space: Space) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  // The words of sharing are the module's (plan "Teilen – Modul", decision 10): "Teilen …", "Verlassen …".
+  const shareTerms = useShareTexts(i18n.language).terms
   const engine = useEngine()
   const shell = useShell()
   const navigate = useNavigate()
@@ -192,8 +194,8 @@ export function useSpaceMenu(space: Space) {
       manager && { label: t('menu.editSpace'), icon: Pencil, run: () => shell.editSpace(space.id) },
       { label: t('space.hide'), icon: EyeOff, run: () => hide(space.id) },
       !space.private && 'line',
-      !space.private && manager && { label: t('menu.share'), icon: Users, run: () => shell.share(space.id) },
-      !space.private && { label: t('menu.leave'), icon: LogOut, run: () => leave(space.id) },
+      !space.private && manager && { label: shareTerms.shareMenu, icon: Users, run: () => shell.share(space.id) },
+      !space.private && { label: shareTerms.leaveMenu, icon: LogOut, run: () => leave(space.id) },
       !space.private && manager && 'line',
       !space.private &&
         manager && {
@@ -266,7 +268,7 @@ export function useLeaveSpace(): (spaceId: string) => void {
     shell.ask({
       title: t('share.leaveTitle', { space: space.name }),
       text: t('share.leaveText'),
-      confirm: t('share.leave'),
+      confirm: shareTexts.terms.leave,
       run: () =>
         void engine.call('DELETE', `/sharing/space/${encodeURIComponent(spaceId)}/people/${view.me}`).then(
           () => navigate('/today'),

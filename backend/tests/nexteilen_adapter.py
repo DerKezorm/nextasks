@@ -33,6 +33,9 @@ class Adapter(StandardAdapter):
     app_prefix: str | None = "/api/app/1/sharing"
     hello: str | None = "/api/app/1/hello"
     has_owner = False
+    # teilen 0.1.3: the words of the page (nextasks has no guide of its own; its mails speak in the module's letter).
+    words_places: tuple[str, ...] = ("frontend/src",)
+    old_words_kept: tuple[tuple[str, str, str], ...] = ()
 
     def start(self) -> None:
         from app.db import SessionLocal
@@ -150,6 +153,21 @@ class Adapter(StandardAdapter):
 
     def allow_guest_links(self, allowed: bool) -> None:
         return None
+
+    def switch_share_mail(self, role: str, on: bool) -> None:
+        # As on My account › Notifications: the row "Wenn jemand etwas mit dir teilt", its box "Mail" (the event
+        # ``shared``). Turning it on needs the mail channel usable, as on the page (a mail server and a confirmed
+        # address; the accounts of ``start`` have one), so the operator has set one up first.
+        if on:
+            from app.db import SessionLocal
+            from app.services import post_store, settings_service
+
+            with SessionLocal() as db:
+                if not post_store.configured(db):
+                    settings_service.save(db, {"smtp_host": "mail.example.test", "smtp_from": "tasks@example.test"})
+        answer = self.client(role).put("/api/notify/routes", json={"event": "shared", "channel": "mail", "on": on})
+        assert answer.status_code == 200, answer.text
+        assert ("mail" in answer.json()["routes"]["shared"]) is on
 
     def block(self, role: str) -> None:
         from app.db import SessionLocal

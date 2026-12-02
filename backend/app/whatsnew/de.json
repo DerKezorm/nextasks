@@ -5,17 +5,23 @@
       {
         "title": "Teilen statt Einladen",
         "where": "Seitenleiste › „…“ am Bereich › Teilen …",
-        "body": "Der Dialog „Teilen“ zeigt alle Konten des Servers mit Bild und Namen. Das Suchfeld findet eine Person über ihren Namen oder ihre ganze Mailadresse, ohne Adressen anderer zu zeigen. Ein Tipp gibt den Bereich frei, die Person bekommt eine Mail. Unter „Hat Zugriff“ änderst du, wer was darf, oder nimmst den Zugriff zurück. Neue Personen legt der Betreiber unter Einstellungen › Server › Konten an; Einladungslinks und Einladungen per Mail gibt es im Browser nicht mehr."
+        "body": "Der Dialog „Teilen“ zeigt alle Konten des Servers mit Bild und Namen. Das Suchfeld findet eine Person über ihren Namen oder ihre ganze Mailadresse, ohne Adressen anderer zu zeigen. Ein Tipp teilt den Bereich, die Person bekommt eine Mail. Unter „Hat Zugriff“ änderst du, wer was darf, oder nimmst den Zugriff zurück. Neue Personen legt der Betreiber unter Einstellungen › Server › Konten an; Einladungslinks und Einladungen per Mail gibt es im Browser nicht mehr."
       },
       {
         "title": "Bearbeiten und Verwalten",
         "where": "Teilen … › Recht",
         "body": "Aus „Mitglied“ wird „Bearbeiten“, aus „Verwalter“ wird „Verwalten“, mit denselben Rechten wie bisher: Wer bearbeitet, darf alles mit Listen und Aufgaben, wer verwaltet, teilt den Bereich außerdem und ändert ihn. Den Dialog sehen nur, die verwalten. Ein Bereich behält immer mindestens eine Person, die ihn verwaltet. Beim ersten Start legt nextasks eine Sicherung an und stellt die Rechte um; niemand verliert seinen Zugang."
+      },
+      {
+        "title": "Mail beim Teilen",
+        "where": "Mein Konto › Benachrichtigungen",
+        "body": "Wer einen Bereich mit dir teilt, schickt dir ab Werk eine Mail mit seinem Namen, deinem Recht und einem Knopf zum Bereich, so wie in allen nex-Apps. Unter „Wenn jemand etwas mit dir teilt“ nimmst du den Haken bei „Mail“ heraus, dann kommt keine mehr; geteilt wird trotzdem."
       }
     ],
     "smallTitle": "Außerdem",
     "small": [
-      "„Bereich verlassen …“ steht jetzt direkt im Menü des Bereichs.",
+      "„Verlassen …“ steht jetzt direkt im Menü des Bereichs.",
+      "Die Suche und die Symbolwahl leeren sich mit dem X im Feld oder mit Escape, wie in allen nex-Apps.",
       "Die iPhone-App aus dem App Store merkt davon nichts: Einladungslinks aus der App gelten weiter.",
       "Programme sehen unter /api/v1 und in den KI-Werkzeugen neben role jetzt auch level (edit oder manage)."
     ]

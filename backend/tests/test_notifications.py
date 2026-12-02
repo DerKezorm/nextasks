@@ -163,13 +163,15 @@ def test_mail_is_off_from_the_start_and_the_push_channels_carry_what_they_carrie
     mail_server()
     _account, browser = person("robin")
     state = browser.get("/api/notify").json()
-    assert all("mail" not in chosen for chosen in state["routes"].values())
+    # Mail carries only the mail of a share from the start (teilen 0.1.3, decision 8), nothing of nextasks' own.
+    assert [event for event, chosen in state["routes"].items() if "mail" in chosen] == ["shared"]
     assert state["reports"] == ["daily", "weekly"]
-    # mcp 1.1.0 (decision 14): an AI program waiting for a yes comes last, on the push channels too.
-    assert state["events"] == ["assigned", "due", "changed", "joined", "comment", "mention", "mcp_waiting"]
+    # mcp 1.1.0 (decision 14): an AI program waiting for a yes, on the push channels too; the share comes last.
+    assert state["events"] == ["assigned", "due", "changed", "joined", "comment", "mention", "mcp_waiting", "shared"]
     pushed = {"assigned": ["webpush", "app"], "due": ["webpush", "app"], "changed": ["webpush", "app"],
               "comment": ["webpush", "app"], "mention": ["webpush", "app"], "mcp_waiting": ["webpush", "app"]}
-    assert state["routes"] == {"daily": [], "weekly": [], "joined": [], **pushed}
+    assert state["routes"] == {"daily": [], "weekly": [], "joined": [], **pushed, "shared": ["mail"]}
+    assert state["ways"] == {"shared": ["mail"]}
 
 
 # --- The address -------------------------------------------------------------------------------------------------------
@@ -627,6 +629,35 @@ def test_bad_choices_are_refused(postbox: type[Postbox]) -> None:
     assert robin.put("/api/notify/schedules/daily", json={"time": "25:00"}).status_code == 422
     assert robin.put("/api/notify/schedules/weekly", json={"time": "07:00", "weekday": 7}).status_code == 422
     assert robin.put("/api/notify/schedules/monthly", json={"time": "07:00"}).status_code == 422
+
+
+def test_the_mail_of_a_share_goes_by_mail_only_and_is_switched_off_without_a_mail_server(
+        postbox: type[Postbox]) -> None:
+    """The event ``shared`` is the module teilen's mail "X shared Y with you" (teilen 0.1.3, decision 8): on by mail
+    from the start, no box for the browsers or the app, and the module asks exactly this choice."""
+    from app.services.teilen_store import TeilenStore
+
+    account, robin = person("robin")
+    for channel in ("webpush", "app"):
+        refused = robin.put("/api/notify/routes", json={"event": "shared", "channel": channel, "on": True})
+        assert refused.status_code == 422 and refused.json()["detail"]["code"] == "invalid_input"
+    # Off works without a mail server, as every "off"; on again needs the mail channel, as every "on".
+    off = robin.put("/api/notify/routes", json={"event": "shared", "channel": "mail", "on": False})
+    assert off.status_code == 200 and off.json()["routes"]["shared"] == []
+    with SessionLocal() as db:
+        assert TeilenStore(db).share_mail(account.id) is False
+        assert notifyprefs.is_on(db, account.id, "shared", "webpush") is False
+        assert notifyprefs.read_token(notifyprefs.unsubscribe_token(account.id, "shared", "app")) is None
+    refused = robin.put("/api/notify/routes", json={"event": "shared", "channel": "mail", "on": True})
+    assert refused.status_code == 409 and refused.json()["detail"]["code"] == "channel_unavailable"
+    mail_server()
+    confirmed(robin, postbox, "robin@example.test")
+    on = robin.put("/api/notify/routes", json={"event": "shared", "channel": "mail", "on": True})
+    assert on.status_code == 200 and on.json()["routes"]["shared"] == ["mail"]
+    with SessionLocal() as db:
+        assert TeilenStore(db).share_mail(account.id) is True
+        assert db.scalars(select(NotifyRoute).where(NotifyRoute.account_id == account.id)).all() == [], \
+            "back to the default is no row"
 
 
 # --- Invitations into a space by mail (gone since 0.10.0) ---------------------------------------------------------------

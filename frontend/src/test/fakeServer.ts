@@ -926,13 +926,14 @@ export class FakeServer {
     return null
   }
 
-  /** The notifications of one account, made on first use: mail off, the browsers and the app on for what they
-   * carried before there were choices (due, assigned, changed), as the real server. */
+  /** The notifications of one account, made on first use: mail off except the mail of a share (teilen 0.1.3), the
+   * browsers and the app on for what they carried before there were choices (due, assigned, changed), as the real
+   * server. */
   notifyOf(account: number) {
     let found = this.notify.get(account)
     if (!found) {
       const pushed = ['webpush', 'app']
-      found = { address: '', confirmed: false, pending: '', suggestion: '', routes: { assigned: [...pushed], due: [...pushed], changed: [...pushed] }, schedules: { daily: { time: '07:00', weekday: 6 }, weekly: { time: '18:00', weekday: 6 } }, lastOk: null }
+      found = { address: '', confirmed: false, pending: '', suggestion: '', routes: { assigned: [...pushed], due: [...pushed], changed: [...pushed], shared: ['mail'] }, schedules: { daily: { time: '07:00', weekday: 6 }, weekly: { time: '18:00', weekday: 6 } }, lastOk: null }
       this.notify.set(account, found)
     }
     return found
@@ -955,7 +956,7 @@ export class FakeServer {
     const stamp = { last_ok_at: null, last_error: '', last_error_at: null }
     const channels = [
       {
-        kind: 'mail', name: 'Mail', icon: 'mail', available: mail, ready: this.channelReady(account.id, 'mail'), defaults: [],
+        kind: 'mail', name: 'Mail', icon: 'mail', available: mail, ready: this.channelReady(account.id, 'mail'), defaults: ['shared'],
         state: !mail ? 'unavailable' : own.confirmed ? 'ready' : 'setup',
         summary: !mail ? 'No mail server' : own.confirmed ? own.address : 'Confirm an address first',
         hint: !mail ? 'Mail comes once the operator sets up a mail server.' : own.confirmed ? 'confirmed' : 'Enter your mail address below and open the link.',
@@ -975,8 +976,8 @@ export class FakeServer {
       },
     ]
     const routes: Record<string, string[]> = {}
-    for (const event of ['daily', 'weekly', 'assigned', 'due', 'changed', 'joined']) routes[event] = ['mail', 'webpush', 'app'].filter((kind) => (own.routes[event] ?? []).includes(kind))
-    return { channels, reports: ['daily', 'weekly'], events: ['assigned', 'due', 'changed', 'joined'], routes, schedules: own.schedules, timezone: account.timezone }
+    for (const event of ['daily', 'weekly', 'assigned', 'due', 'changed', 'joined', 'shared']) routes[event] = ['mail', 'webpush', 'app'].filter((kind) => (own.routes[event] ?? []).includes(kind))
+    return { channels, reports: ['daily', 'weekly'], events: ['assigned', 'due', 'changed', 'joined', 'shared'], ways: { shared: ['mail'] }, routes, schedules: own.schedules, timezone: account.timezone }
   }
 
   /** Opens the confirmation link of the last mail to `address` (as its owner would). */
@@ -1066,6 +1067,7 @@ export class FakeServer {
       const own = this.notifyOf(me.id)
       const event = String(body.event)
       const channel = String(body.channel)
+      if (event === 'shared' && channel !== 'mail') return error(422, 'invalid_input')
       if (body.on && channel === 'mail' && !this.settings.smtp_host) return error(409, 'channel_unavailable')
       if (body.on && !this.channelReady(me.id, channel)) return error(409, 'channel_not_confirmed')
       const now = (own.routes[event] ?? []).filter((c) => c !== channel)

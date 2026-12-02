@@ -9,6 +9,7 @@ import { ReminderGroup } from '../components/ReminderRow'
 import { search } from '../lib/actions'
 import { useView } from '../state/sync'
 import { byPlace } from '../sync/tiles'
+import { SearchField } from '../vendor/nexui'
 
 export function SearchPage() {
   const { t } = useTranslation()
@@ -34,10 +35,11 @@ export function SearchPage() {
       <div className="px-4 py-5 sm:px-7 sm:py-6">
         <PageHead id="search-title" title={t('search.title')} icon={<TileIcon icon={Search} />} />
         <div className="nt-read">
-          <label className="relative mb-3 block">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-mist-500" aria-hidden />
-            <input autoFocus value={query} onChange={(e) => set(e.target.value, withDone)} placeholder={t('search.placeholder')} aria-label={t('search.placeholder')} data-testid="search-field" className="nt-field pl-9" />
-          </label>
+          {/* The kit's search field (ui 1.5.0), as in every nex app: its X and Escape empty it, the focus stays. Ctrl+K
+              stays nextasks' own jump here from every page (AppShell), so the field sets no shortcut of its own. */}
+          <div className="mb-3">
+            <SearchField autoFocus value={query} onValue={(next) => set(next, withDone)} label={t('search.placeholder')} testId="search-field" />
+          </div>
           <label className="mb-4 flex items-center gap-2 px-1 text-sm text-mist-300">
             <input type="checkbox" checked={withDone} onChange={(e) => set(query, e.target.checked)} className="h-4 w-4 accent-accent-500" /> {t('search.withDone')}
           </label>

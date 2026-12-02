@@ -45,6 +45,7 @@ import type { ButtonName } from '../vendor/nexkonten/konten'
 import { AuthCard, Button, Checkbox, Field, Notice, TextLink } from '../vendor/nexui'
 import { AppConnectPage as ModuleAppConnectPage } from '../vendor/nexgeraete'
 import { UpdateSetupRow } from '../vendor/nexupdates/UpdateSetupRow'
+import { useShareTexts } from '../vendor/nexteilen/teilen'
 
 export function AuthFrame({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
@@ -860,7 +861,7 @@ export function ConfirmEmailPage() {
  * link of a mail turns nothing off; mail programs post to the server's address in `List-Unsubscribe` themselves.
  */
 export function UnsubscribePage() {
-  const { t } = useTranslation()
+  const { t, i18n: shown } = useTranslation()
   const { token = '' } = useParams()
   const [found, setFound] = useState<{ event: string; channel: string; on: boolean } | null>(null)
   const [problem, setProblem] = useState<Trouble>(null)
@@ -870,7 +871,8 @@ export function UnsubscribePage() {
   useEffect(() => {
     api<{ event: string; channel: string; on: boolean }>(path).then(setFound, (error) => setProblem(troubleOf(error)))
   }, [path])
-  const event = found ? t(found.event === 'daily' || found.event === 'weekly' ? `notify.${found.event}` : `notify.events.${found.event}`) : ''
+  const share = useShareTexts(shown.language)
+  const event = !found ? '' : found.event === 'shared' ? share.mail.label : t(found.event === 'daily' || found.event === 'weekly' ? `notify.${found.event}` : `notify.events.${found.event}`)
   const channel = found ? t(`notify.channels.${found.channel}`, { defaultValue: found.channel }) : ''
   return (
     <AuthFrame title={t('unsubscribe.title')}>

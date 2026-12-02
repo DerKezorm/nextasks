@@ -32,6 +32,7 @@ import { isShared } from '../lib/shared'
 import { addSorted, placeFor, titleKey, useSuggestions, type Suggestion } from '../lib/shop'
 import { doneToReopen, reopenAll } from '../lib/templates'
 import { useEngine, useSyncState, useView } from '../state/sync'
+import { useShareTexts } from '../vendor/nexteilen/teilen'
 import { byPosition } from '../sync/position'
 import type { List, Reminder, Section } from '../sync/types'
 
@@ -49,7 +50,8 @@ export function ListPage() {
 }
 
 function ListBody({ list }: { list: List }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const shareTerms = useShareTexts(i18n.language).terms
   const engine = useEngine()
   const view = useView()
   const shell = useShell()
@@ -118,7 +120,7 @@ function ListBody({ list }: { list: List }) {
                     </button>
                     {space.role === 'manager' && (
                       <button type="button" className="nt-menu-item" role="menuitem" onClick={() => (close(), shell.share(space.id))}>
-                        {symbol(Users)} {t('menu.share')}
+                        {symbol(Users)} {shareTerms.shareMenu}
                       </button>
                     )}
                   </>

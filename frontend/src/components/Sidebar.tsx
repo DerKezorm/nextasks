@@ -42,6 +42,7 @@ import { useFilterMenu, useHideSpace, useLeaveSpace, useListMenu, useSpaceMenu }
 import { AvatarStack } from './People'
 import { Popover } from './Popover'
 import { useShell } from './Shell'
+import { useShareTexts } from '../vendor/nexteilen/teilen'
 
 /** A row of the sidebar, as nexnotes' folder rows; the chosen one on the accent's wash with petrol text. On a phone a
  * list keeps the height it had there. */
@@ -392,7 +393,9 @@ const takesList = (event: DragEvent) => !!event.dataTransfer?.types?.includes(DR
 const takesSpace = (event: DragEvent) => !!event.dataTransfer?.types?.includes(DRAG_SPACE) || !!dragging.space
 
 function SpaceBlock({ space, index }: { space: Space; index: number }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  // The words of sharing are the module's (plan "Teilen – Modul", decision 10): "Teilen …", "Verlassen …".
+  const shareTerms = useShareTexts(i18n.language).terms
   const engine = useEngine()
   const view = useView()
   const shell = useShell()
@@ -456,7 +459,7 @@ function SpaceBlock({ space, index }: { space: Space; index: number }) {
               )}
               {!space.private && manager && (
                 <button type="button" className="nt-menu-item" role="menuitem" data-testid="share-space" onClick={() => (close(), shell.share(space.id))}>
-                  <Users className="h-4 w-4" strokeWidth={1.8} aria-hidden /> {t('menu.share')}
+                  <Users className="h-4 w-4" strokeWidth={1.8} aria-hidden /> {shareTerms.shareMenu}
                 </button>
               )}
               <button type="button" className="nt-menu-item" role="menuitem" data-testid="hide-space" onClick={() => (close(), hide(space.id))}>
@@ -464,7 +467,7 @@ function SpaceBlock({ space, index }: { space: Space; index: number }) {
               </button>
               {!space.private && (
                 <button type="button" className="nt-menu-item" role="menuitem" data-testid="leave-space" onClick={() => (close(), leave(space.id))}>
-                  <LogOut className="h-4 w-4" strokeWidth={1.8} aria-hidden /> {t('menu.leave')}
+                  <LogOut className="h-4 w-4" strokeWidth={1.8} aria-hidden /> {shareTerms.leaveMenu}
                 </button>
               )}
             </>

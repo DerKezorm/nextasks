@@ -11,11 +11,17 @@
         "title": "Edit and Manage",
         "where": "Share … › Access",
         "body": "“Member” is now “Edit”, “Manager” is now “Manage”, with the same rights as before: who edits may do everything with lists and tasks, who manages also shares and changes the space. Only those who manage see the dialog. A space always keeps at least one person who manages it. At its first start nextasks makes a backup and turns the rights over; nobody loses access."
+      },
+      {
+        "title": "Mail when sharing",
+        "where": "My account › Notifications",
+        "body": "Whoever shares a space with you sends you a mail from the start, with their name, your access and a button to the space, as in every nex app. Under “When somebody shares something with you” you untick “Mail”, and none comes any more; the space is shared all the same."
       }
     ],
     "smallTitle": "Also",
     "small": [
-      "“Leave space …” is now right in the space’s menu.",
+      "“Leave …” is now right in the space’s menu.",
+      "The search and the symbol picker empty with the X in the field or with Escape, as in every nex app.",
       "The iPhone app from the App Store notices nothing: invitation links from the app keep working.",
       "Programs see level (edit or manage) next to role under /api/v1 and in the AI tools."
     ]

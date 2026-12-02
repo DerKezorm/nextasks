@@ -24,6 +24,7 @@ import { useAuth } from '../state/auth'
 import { useEngine, useSyncState } from '../state/sync'
 import { AppError } from '../sync/transport'
 import { DevicePushCard, useDevicesWay } from '../vendor/nexgeraete'
+import { useShareTexts, type ShareTexts } from '../vendor/nexteilen/teilen'
 import { Card, Notice, NotifyWays } from '../vendor/nexui'
 import { Done } from './Field'
 
@@ -58,6 +59,8 @@ export type NotifyState = {
   reports: string[]
   events: string[]
   routes: Record<string, string[]>
+  /** Events that go only some ways, with those ways (the mail of a share: mail only); every other goes every way. */
+  ways?: Record<string, string[]>
   schedules: Record<string, { time: string; weekday: number }>
   timezone: string
   sent?: boolean
@@ -295,22 +298,31 @@ function ChannelHead({ channel, compact = false, push }: { channel: NotifyChanne
   )
 }
 
-function rowName(t: (key: string) => string, state: NotifyState, event: string): string {
+/** Whether ``event`` can go ``channel`` at all (the mail of a share goes by mail only). */
+function goes(state: NotifyState, event: string, channel: string): boolean {
+  const ways = state.ways?.[event]
+  return !ways || ways.includes(channel)
+}
+
+function rowName(t: (key: string) => string, state: NotifyState, event: string, share: ShareTexts): string {
+  // The mail of a share speaks the module's words, the same in every nex app (teilen 0.1.3, decision 8).
+  if (event === 'shared') return share.mail.label
   if (event === 'comment' || event === 'mention') return t(`comments.notify.${event}`)
   return state.reports.includes(event) ? t(`notify.${event}`) : t(`notify.events.${event}`)
 }
 
 /** What a row is: name and a line about it, for a report also when it comes. */
 function RowLabel({ event, state, busy, schedule }: { event: string } & Pick<Rows, 'state' | 'busy' | 'schedule'>) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const share = useShareTexts(i18n.language)
   const report = state.reports.includes(event)
-  const about = report ? t(`notify.${event}Text`) : event === 'changed' ? t('notify.changedHint', { label: t('list.notifyOn') }) : ''
+  const about = report ? t(`notify.${event}Text`) : event === 'changed' ? t('notify.changedHint', { label: t('list.notifyOn') }) : event === 'shared' ? share.mail.hint : ''
   return (
     // Wraps instead of squeezing: the line about the row keeps at least 14rem, else the time fields go below it (the
     // weekly report's weekday and time took so much room that its text stood one word per line).
     <span className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2 text-left">
       <span className="min-w-56 flex-1 basis-56">
-        <span className="block text-sm font-medium text-mist-100">{rowName(t, state, event)}</span>
+        <span className="block text-sm font-medium text-mist-100">{rowName(t, state, event, share)}</span>
         {about && <span className="block max-w-xl text-xs font-normal text-mist-500">{about}</span>}
       </span>
       {report && <span className="shrink-0"><ScheduleFields report={event} value={state.schedules[event]} busy={busy} onChange={schedule} /></span>}
@@ -385,7 +397,7 @@ function RouteCards({ state, busy, turn, schedule }: Rows) {
             <div key={event} className="rounded-xl border border-ink-700 p-3" data-testid={`row-${event}`}>
               <RowLabel event={event} state={state} busy={busy} schedule={schedule} />
               <div className="mt-2 divide-y divide-ink-700">
-                {state.channels.map((channel) => {
+                {state.channels.filter((channel) => goes(state, event, channel.kind)).map((channel) => {
                   const Icon = ICONS[channel.icon] ?? Bell
                   return (
                     <label key={channel.kind} className={'flex min-h-11 items-center gap-2 py-1.5 text-sm text-mist-200 ' + (channel.ready ? '' : 'opacity-60')}>
@@ -407,7 +419,10 @@ function RouteCards({ state, busy, turn, schedule }: Rows) {
 /** One choice: this report or event on this channel, a box as every switch of the settings (as nexnotes'). Greyed
  * while the channel cannot be used; the choice stays. */
 function RouteBox({ event, channel, state, busy, turn }: { event: string; channel: NotifyChannel } & Pick<Rows, 'state' | 'busy' | 'turn'>) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const share = useShareTexts(i18n.language)
+  // No box where the event cannot go (the mail of a share has no push).
+  if (!goes(state, event, channel.kind)) return null
   const on = state.routes[event]?.includes(channel.kind) ?? false
   return (
     <input
@@ -416,7 +431,7 @@ function RouteBox({ event, channel, state, busy, turn }: { event: string; channe
       checked={on}
       disabled={busy || !channel.ready}
       title={channel.ready ? undefined : channel.hint || channel.summary}
-      aria-label={t('notify.on', { event: rowName(t, state, event), channel: channel.name })}
+      aria-label={t('notify.on', { event: rowName(t, state, event, share), channel: channel.name })}
       data-testid={`route-${event}-${channel.kind}`}
       onChange={(e) => void turn(event, channel.kind, e.target.checked)}
     />

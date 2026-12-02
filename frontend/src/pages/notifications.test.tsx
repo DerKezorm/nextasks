@@ -35,7 +35,7 @@ describe('notifications', () => {
     expect(page.querySelector('[data-testid="channel-app"] a')?.getAttribute('href')).toBe('/account?tab=connections')
     expect(box(page, 'route-daily-mail').disabled).toBe(true)
     expect(page.querySelector('[data-testid="mail-input"]')).toBeNull()
-    expect(page.querySelectorAll('[data-testid="routes"] tbody tr[data-testid^="row-"]')).toHaveLength(6)
+    expect(page.querySelectorAll('[data-testid="routes"] tbody tr[data-testid^="row-"]')).toHaveLength(7)
     // "iPhone and iPad" in "Auf welchem Weg" leads to Connections (plan "Einstellungen", E4).
     expect(page.querySelector('[data-testid="notify-devices"]')?.getAttribute('href')).toBe('/settings/connections')
   })
@@ -126,6 +126,38 @@ describe('notifications', () => {
     await click(again.querySelector('[data-testid="route-assigned-mail"]'))
     expect(server.notifyOf(robin).routes.assigned).toEqual(['webpush', 'app', 'mail'])
     expect(server.notifyOf(robin).routes.weekly ?? []).toEqual([])
+  })
+
+  it('carry the mail of a share as a row of its own in the module\'s words: by mail only, on from the start, switched off here (teilen 0.1.3)', async () => {
+    const { server, robin } = withMail()
+    const own = server.notifyOf(robin)
+    own.address = 'robin@example.test'
+    own.confirmed = true
+    const page = await mount(server, '/settings/notifications')
+    const row = page.querySelector('[data-testid="routes"] [data-testid="row-shared"]') as HTMLElement
+    expect(row.textContent).toContain('When somebody shares something with you')
+    expect(row.textContent).toContain('A mail with the name, your access and a button to it.')
+    // One box, mail: the mail of a share has no push.
+    expect([...row.querySelectorAll('input[type="checkbox"]')].map((entry) => entry.getAttribute('data-testid'))).toEqual(['route-shared-mail'])
+    expect(row.querySelectorAll('td')).toHaveLength(3)
+    const mail = box(page, 'route-shared-mail')
+    expect(mail.checked).toBe(true)
+    expect(mail.getAttribute('aria-label')).toBe('When somebody shares something with you by Mail')
+    await click(mail)
+    expect(server.notifyOf(robin).routes.shared).toEqual([])
+    expect(box(page, 'route-shared-mail').checked).toBe(false)
+    await click(box(page, 'route-shared-mail'))
+    expect(server.notifyOf(robin).routes.shared).toEqual(['mail'])
+  })
+
+  it('show the row of the mail of a share in German with the module\'s words, and with one box on a narrow screen', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width'), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }))
+    const { server, robin } = smallWorld()
+    server.accounts.get(robin)!.language = 'de'
+    const page = await mount(server, '/settings/notifications')
+    const card = page.querySelector('[data-testid="route-cards"] [data-testid="row-shared"]') as HTMLElement
+    expect(card.textContent).toContain('Wenn jemand etwas mit dir teilt')
+    expect([...card.querySelectorAll('input[type="checkbox"]')].map((entry) => entry.closest('label')?.textContent)).toEqual(['Mail'])
   })
 
   it('list the browsers with notifications, this browser marked, and remove one', async () => {

@@ -7,7 +7,8 @@ is ``services/outbox.py``.
 
 The channels today:
 
-* ``mail``: to the account's confirmed address, through the operator's mail server; off from the start.
+* ``mail``: to the account's confirmed address, through the operator's mail server; off from the start, except the
+  mail of a share (``shared``, teilen decision 8).
 * ``webpush`` ("Browser"): to every browser the person signed up for notifications (``services/webpush.py``).
 * ``app`` ("iPhone/iPad"): through the relay to every paired device that handed a ticket over (``services/push.py``).
   The app has no choices of its own; the server decides what goes there, and ``/api/app/1`` is unchanged.
@@ -172,6 +173,8 @@ class MailChannel(Channel):
     kind = "mail"
     names: ClassVar[dict[str, str]] = {"de": "Mail", "en": "Mail"}
     icon = "mail"
+    #: The mail "X shared Y with you" is on in every nex app until the person turns it off (teilen decision 8).
+    defaults = frozenset({"shared"})
 
     def available(self, db: Session) -> bool:
         from . import post_store

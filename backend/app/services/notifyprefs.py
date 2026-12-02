@@ -10,16 +10,19 @@ Events, the ones the server already knows for push (``services/notify.py``) plus
 * ``assigned``: a task was given to me (as the push "assigned"),
 * ``due``: a task with a time is due (as the push "due"),
 * ``changed``: changes by others in a list I follow (as the bundled push "changed", ``notify_changes`` of the list),
-* ``joined``: somebody accepted an invitation into one of my spaces,
+* ``joined``: somebody came into one of my spaces (shared with them, or an invitation of the app of before),
 * ``comment``: somebody commented on a task I am assigned to or made (as the push "comment"),
 * ``mention``: somebody named me with ``@`` in a comment (as the push "mention"; instead of ``comment``),
 * ``mcp_waiting``: an AI program (MCP) waits for my yes to a tool I set to "ask" (MCP decision 14; nextasks has no
-  bell, so it goes the ways of the other events).
+  bell, so it goes the ways of the other events),
+* ``shared``: somebody shared a space with me, the mail "X shared Y with you" of the module teilen (plan "Teilen –
+  Modul", decision 8, teilen 0.1.3). It goes by mail only (``ONLY``) and is on there from the start; the module asks
+  ``TeilenStore.share_mail``, which reads this choice. Its row on the page takes the module's words.
 
-**From the start** every channel has its defaults (``Channel.defaults``): mail none, the browsers and the app exactly
-what went there before there were choices (``due``, ``assigned``, ``changed``). A ``NotifyRoute`` is stored only where
-the person's choice differs from that: ``enabled`` true where the default is off, false where it is on. Rows from
-before the defaults (mail only) are all "on" and keep meaning that.
+**From the start** every channel has its defaults (``Channel.defaults``): mail only ``shared``, the browsers and the
+app exactly what went there before there were choices (``due``, ``assigned``, ``changed``). A ``NotifyRoute`` is
+stored only where the person's choice differs from that: ``enabled`` true where the default is off, false where it is
+on. Rows from before the defaults (mail only) are all "on" and keep meaning that.
 
 Turning one on needs the channel set up by the operator and a confirmed target (for mail: a confirmed address; for the
 browsers: one signed up; for the app: one paired device with a ticket). Turning off always works, and a choice stays
@@ -42,8 +45,11 @@ from ..security import signature
 from . import channels, outbox, settings_service, spaces
 
 REPORTS = ("daily", "weekly")
-EVENTS = ("assigned", "due", "changed", "joined", "comment", "mention", "mcp_waiting")
+EVENTS = ("assigned", "due", "changed", "joined", "comment", "mention", "mcp_waiting", "shared")
 ALL = REPORTS + EVENTS
+#: Events that go only some ways; every other goes every channel. The mail of a share is the module's letter, there is
+#: no push of it (teilen T8).
+ONLY: dict[str, tuple[str, ...]] = {"shared": ("mail",)}
 DEFAULT_TIME = {"daily": "07:00", "weekly": "18:00"}
 #: Sunday evening: the week that was and the one that comes.
 DEFAULT_WEEKDAY = 6
@@ -66,19 +72,32 @@ def _stored(db: Session, account_id: int) -> dict[tuple[str, str], bool]:
             for row in db.scalars(select(NotifyRoute).where(NotifyRoute.account_id == account_id))}
 
 
+def goes(event: str, kind: str) -> bool:
+    """Whether ``event`` can go the channel ``kind`` at all (``ONLY``)."""
+    return kind in channels.CHANNELS and (event not in ONLY or kind in ONLY[event])
+
+
 def default_on(event: str, kind: str) -> bool:
     channel = channels.CHANNELS.get(kind)
-    return channel is not None and event in channel.defaults
+    return channel is not None and goes(event, kind) and event in channel.defaults
 
 
 def routes_of(db: Session, account_id: int) -> dict[str, list[str]]:
     """Per report and event the channels it is on for, the defaults included, in the order of ``CHANNELS``."""
     stored = _stored(db, account_id)
-    return {event: [kind for kind in channels.CHANNELS if stored.get((event, kind), default_on(event, kind))]
+    return {event: [kind for kind in channels.CHANNELS
+                    if goes(event, kind) and stored.get((event, kind), default_on(event, kind))]
             for event in ALL}
 
 
+def ways_of() -> dict[str, list[str]]:
+    """The events that go only some ways, with those ways (the page draws no box for the others)."""
+    return {event: [kind for kind in channels.CHANNELS if goes(event, kind)] for event in ONLY}
+
+
 def is_on(db: Session, account_id: int, event: str, kind: str) -> bool:
+    if not goes(event, kind):
+        return False
     row = db.get(NotifyRoute, (account_id, event, kind))
     return bool(row.enabled) if row is not None else default_on(event, kind)
 
@@ -97,7 +116,7 @@ def _store(db: Session, account_id: int, event: str, kind: str, on: bool) -> Non
 
 
 def set_route(db: Session, account: Account, event: str, channel: str, on: bool) -> None:
-    if event not in ALL or channel not in channels.CHANNELS:
+    if event not in ALL or not goes(event, channel):
         raise ChoiceError("invalid_input", "There is no such choice.", 422)
     if on:
         kind = channels.CHANNELS[channel]
@@ -168,7 +187,7 @@ def read_token(token: str) -> tuple[int, str, str] | None:
         account_id = int(account)
     except (ValueError, UnicodeDecodeError):
         return None
-    if event not in ALL or channel not in channels.CHANNELS:
+    if event not in ALL or not goes(event, channel):
         return None
     return account_id, event, channel
 

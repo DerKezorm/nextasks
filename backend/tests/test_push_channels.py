@@ -164,7 +164,8 @@ def test_from_the_start_the_browser_and_the_app_get_what_they_got_before(service
     assert [entry["kind"] for entry in state["channels"]] == ["mail", "webpush", "app"]
     pushed = ["webpush", "app"]
     assert state["routes"] == {"daily": [], "weekly": [], "assigned": pushed, "due": pushed, "changed": pushed,
-                               "joined": [], "comment": pushed, "mention": pushed, "mcp_waiting": pushed}
+                               "joined": [], "comment": pushed, "mention": pushed, "mcp_waiting": pushed,
+                               "shared": ["mail"]}
     with SessionLocal() as db:
         assert db.scalars(select(NotifyRoute)).all() == [], "the defaults are no rows"
 

@@ -74,7 +74,7 @@ WORDS: dict[str, dict[str, str]] = {
         "comment_picture": "{name} hat ein Bild geschickt.",
         "comments_lead": "{summary}. Lies sie im Verlauf der Aufgabe.",
         "joined_title": "{name} ist jetzt in „{space}“",
-        "joined_lead": "{name} hat die Einladung angenommen und ist jetzt Mitglied im Bereich „{space}“.",
+        "joined_lead": "{name} ist jetzt Mitglied im Bereich „{space}“.",
         "mcp_waiting_title": "„{program}“ wartet auf dein Ja",
         "mcp_waiting_lead": "Das KI-Programm „{program}“ möchte: {what}. Ohne dein Ja geschieht nichts; nach 24 "
                             "Stunden verfällt die Rückfrage.",
@@ -134,7 +134,7 @@ WORDS: dict[str, dict[str, str]] = {
         "comment_picture": "{name} sent a picture.",
         "comments_lead": "{summary}. Read them in the history of the task.",
         "joined_title": "{name} is in “{space}” now",
-        "joined_lead": "{name} accepted the invitation and is a member of the space “{space}” now.",
+        "joined_lead": "{name} is a member of the space “{space}” now.",
         "mcp_waiting_title": "“{program}” waits for your yes",
         "mcp_waiting_lead": "The AI program “{program}” wants to: {what}. Nothing happens without your yes; after 24 "
                             "hours the request runs out.",

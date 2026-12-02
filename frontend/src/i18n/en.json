@@ -29,7 +29,6 @@
     "done": "Done"
   },
   "share": {
-    "leave": "Leave space",
     "leaveTitle": "Leave “{{space}}”?",
     "leaveText": "You no longer see the space’s lists afterwards. You only get back in when somebody shares it with you again."
   },
@@ -1262,10 +1261,8 @@
     "rename": "Rename",
     "newTaskHere": "New task here",
     "deleteSection": "Delete section",
-    "leave": "Leave space …",
     "editList": "Name, colour, symbol …",
     "editSpace": "Name, colour, symbol …",
-    "share": "Share …",
     "editFilter": "Name, conditions …"
   },
   "notes": {
@@ -1613,7 +1610,7 @@
       "list_tasks": "Find tasks",
       "read_task": "Read a task",
       "list_comments": "Read comments",
-      "list_members": "Members of a space",
+      "list_members": "Who a space is shared with",
       "create_task": "Create a task",
       "update_task": "Change a task",
       "complete_task": "Tick off a task",

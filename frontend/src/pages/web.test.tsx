@@ -605,7 +605,7 @@ describe('the context menu', () => {
     server.session = alex
     const page = await mount(server, `/lists/${home}`)
     await rightClick(page.querySelector(`aside [data-space="${family}"] > div`)!)
-    expect(entry('Leave space …')).toBeDefined()
+    expect(entry('Leave …')).toBeDefined()
     expect(entry('Share …')).toBeUndefined()
     expect(entry('Move to trash')).toBeUndefined()
     await press(document.activeElement, 'Escape')
@@ -799,6 +799,27 @@ describe('search and keys', () => {
     expect(titles(page)).toEqual(['Done already'])
   })
 
+  it('empties the search with its X or Escape as in every nex app, the focus staying in the field (ui 1.5.0)', async () => {
+    const { server, home } = world()
+    server.addReminder(home, 'Paint the fence', { tags: ['garden'] })
+    const page = await mount(server, '/search')
+    const field = page.querySelector('[data-testid="search-field"]') as HTMLInputElement
+    expect(document.activeElement).toBe(field)
+    expect(page.querySelector('[data-part="search-clear"]')).toBeNull()
+    await type(field, 'fence')
+    expect(titles(page)).toEqual(['Paint the fence'])
+    const clear = page.querySelector('[data-part="search-clear"]') as HTMLButtonElement
+    expect(clear.getAttribute('aria-label')).toBe('Clear search')
+    await click(clear)
+    expect(field.value).toBe('')
+    expect(document.activeElement).toBe(field)
+    expect(titles(page)).toEqual([])
+    await type(field, 'fence')
+    await press(field, 'Escape')
+    expect(field.value).toBe('')
+    expect(where.path).toBe('/search')
+  })
+
   it('Shift+N goes to the quick entry, X ticks off the row in focus, / opens the search', async () => {
     const { server, home } = world()
     const page = await mount(server, `/lists/${home}`)
@@ -832,7 +853,7 @@ describe('spaces and people', () => {
     expect(server.requests.filter((r) => r.path.includes('/invites'))).toEqual([])
   })
 
-  it('offers a member no "Share …" but "Leave space …", after a question', async () => {
+  it('offers a member no "Share …" but "Leave …" (the module\'s words), after a question', async () => {
     const { server, family, alex } = world()
     server.session = alex
     const page = await mount(server, '/today')
