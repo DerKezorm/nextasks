@@ -53,8 +53,9 @@ its own, and nextasks installs from the browser as an app.*
 - **Lists** in each space, with a colour and a symbol, divided into sections, shown as a list or as columns.
 - **Tasks**: a title, a note in Markdown, a link, a due date with an optional time, repeats (daily to yearly, on
   chosen weekdays or days of the month, counted from the due date or from completing, with an end if you like), a
-  mark, a priority, tags, people it is assigned to, subtasks one level deep, attachments. Completed tasks stay and
-  are hidden; the trash keeps deleted tasks, lists and spaces for 30 days.
+  mark, a priority, tags, people it is assigned to, subtasks one level deep, attachments (also photos and videos
+  from your own [Immich](https://immich.app), copied like an upload). Completed tasks stay and are hidden; the trash
+  keeps deleted tasks, lists and spaces for 30 days.
 - **Today** as a page for the day: the week ahead to drag tasks onto, overdue tasks with "All to today", a timeline,
   tasks done today staying ticked off, up to three tasks as today's focus, and "Plan tomorrow" for what is left.
 - **A review** of what got done: a heatmap over a year, runs of days, on time or late, who took on what, weekday and

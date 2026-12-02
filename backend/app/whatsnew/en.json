@@ -1,4 +1,28 @@
 {
+  "0.11.0": {
+    "lead": "Photos and videos from your Immich now go straight onto a task, without downloading them first.",
+    "sections": [
+      {
+        "title": "From Immich",
+        "where": "Open a task › Attachments › From Immich",
+        "body": "Next to “Attach a file” stands “From Immich” once your Immich is connected. The dialog shows the timeline, “New in Immich”, your albums and the search; you pick several photos and videos at once. nextasks copies them as the original and keeps them like uploaded files: photos without place and camera data, under their name from Immich. The copy stays even if you delete it in Immich. What is larger than the server allows for an attachment is greyed out."
+      },
+      {
+        "title": "Connecting Immich",
+        "where": "Settings › My account › Connections › Immich",
+        "body": "Everybody connects their own Immich account with a key of their own. The card leads straight to the key page of your Immich, names the rights needed and checks the key at once. The key stays sealed on the server and is never shown again; “Disconnect” deletes it."
+      },
+      {
+        "title": "For the operator",
+        "where": "Settings › Server › Connections › Immich",
+        "body": "Immich is off from the start. The operator enters the one address of the Immich, checks it and switches on “Immich allowed”. Under Server › Accounts the operator takes the right “Immich allowed” from single accounts that should not use it."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "The iPhone app finds the ways for Immich on the server already; the dialog comes there in a round of its own."
+    ]
+  },
   "0.10.0": {
     "lead": "You now share spaces as in every nex app: tap a person’s picture, and they are in at once.",
     "sections": [

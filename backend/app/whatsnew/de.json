@@ -1,4 +1,28 @@
 {
+  "0.11.0": {
+    "lead": "Fotos und Videos aus deinem Immich hängst du jetzt direkt an eine Aufgabe, ohne sie erst herunterzuladen.",
+    "sections": [
+      {
+        "title": "Aus Immich",
+        "where": "Aufgabe öffnen › Anhänge › Aus Immich",
+        "body": "Neben „Datei anhängen“ steht „Aus Immich“, sobald dein Immich verbunden ist. Der Dialog zeigt die Zeitleiste, „Neu in Immich“, deine Alben und die Suche; du wählst mehrere Fotos und Videos auf einmal. nextasks kopiert sie im Original und legt sie ab wie hochgeladene Dateien: Fotos ohne Ort und Kameradaten, unter ihrem Namen aus Immich. Die Kopie bleibt, auch wenn du sie in Immich löschst. Was größer ist, als der Server für einen Anhang erlaubt, ist ausgegraut."
+      },
+      {
+        "title": "Immich verbinden",
+        "where": "Einstellungen › Mein Konto › Verbindungen › Immich",
+        "body": "Jede Person verbindet ihr eigenes Immich-Konto mit einem eigenen API-Schlüssel. Die Karte führt direkt zur Schlüsselseite deines Immich, nennt die nötigen Rechte und prüft den Schlüssel sofort. Der Schlüssel bleibt versiegelt auf dem Server und wird nie wieder angezeigt; „Trennen“ löscht ihn."
+      },
+      {
+        "title": "Für den Betreiber",
+        "where": "Einstellungen › Server › Verbindungen › Immich",
+        "body": "Immich ist ab Werk aus. Der Betreiber trägt die eine Adresse des Immich ein, prüft sie und schaltet „Immich erlaubt“ ein. Unter Server › Konten nimmt er einzelnen Konten das Recht „Immich erlaubt“, wenn sie es nicht nutzen sollen."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Die iPhone-App findet die Wege für Immich schon auf dem Server; der Dialog kommt dort in einer eigenen Runde."
+    ]
+  },
   "0.10.0": {
     "lead": "Bereiche teilst du jetzt wie in allen nex-Apps: Du tippst auf das Profilbild einer Person, und sie ist sofort dabei.",
     "sections": [
