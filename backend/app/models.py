@@ -159,6 +159,9 @@ class Account(Base):
     passkey_handle: Mapped[str] = mapped_column(String(64), default="", server_default="")
     #: "A mail at a new sign-in" (on from the start): a browser that never signed in as the account before.
     new_sign_in_mail: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    #: The right "Immich erlaubt" (konten 1.3.0, module immich): on for every account until the operator takes it; the
+    #: operator's switch for the whole server (``immich_allowed`` in the settings, off on a new server) stays above it.
+    immich_allowed: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     #: The password was set through a link: where it came from (``self``, ``operator``, ``server``), "" for none. The
     #: account page lists the ways in that stayed ("These devices still have access") until put away.
     new_password_origin: Mapped[str] = mapped_column(String(16), default="", server_default="")

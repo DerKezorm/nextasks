@@ -216,6 +216,8 @@ class KontenStore:
             blocked_at=_aware(row.blocked_at) if row.blocked_at else None,
             deleted_at=_aware(row.deleted_at) if row.deleted_at else None,
             theme=row.theme or "",
+            # konten 1.3.0: "Immich erlaubt", the one right of the module's table nextasks has (module immich).
+            rights=frozenset({"immich"} if row.immich_allowed else set()),
         )
 
     @staticmethod
@@ -1101,8 +1103,15 @@ class KontenStore:
         raise NotImplementedError("nextasks has no storage limit per account")
 
     def set_right(self, account_id: AccountId, right: str, allowed: bool) -> None:
-        """nextasks has no rights per account (the module's table): never called."""
-        raise NotImplementedError("nextasks has no rights per account")
+        """The one right of the module's table nextasks has (``config.FEATURES``): since konten 1.3.0 "Immich erlaubt"
+        (module immich)."""
+        if right != "immich":
+            raise LookupError(right)
+        row = self._row(account_id)
+        if row is None:
+            return
+        row.immich_allowed = allowed
+        self._flush()
 
     def set_theme(self, account_id: AccountId, theme: str) -> None:
         row = self._row(account_id)
