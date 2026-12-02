@@ -108,7 +108,9 @@ class InviteIn(BaseModel):
     #: What the operator gives as the display name (optional; the form of the person invited shows it).
     display_name: str = Field(default="", max_length=200)
     send: bool = False
-    #: The language the inviter's page shows: the mail's, when neither the receiver nor the inviter has one.
+    #: The language the inviter's page shows: an invitation to somebody without an account speaks the inviter's own
+    #: language, then this, then the inviter's browser and the operator's (konten 1.2.0,
+    #: ``kontenpost.invite_language``); to an account with this address its own chain.
     language: str = Field(default="", max_length=16)
 
 
@@ -153,9 +155,7 @@ def invite(payload: InviteIn, request: Request, operator: OperatorAccount, db: D
     if payload.send:
         try:
             known = db.scalar(select(AccountRow).where(func.lower(AccountRow.email) == email.lower()).limit(1))
-            language = post_store.mail_language(known.language if known else "",
-                                                known.browser_language if known else "", operator.language,
-                                                payload.language, operator.browser_language)
+            language = kontenpost.invite_language(db, known, operator, payload.language)
             post_store.send_invite(db, email, link, by=operator.display_name or operator.name, space=None,
                                until=row.expires_at.date(), language=language, days=payload.days)
             sent = True
@@ -302,7 +302,8 @@ def accept(token: Token, payload: AcceptIn, request: Request, response: Response
         email = payload.email.strip() if payload.email is not None else invited
         accepted = konten_invites.accept_invite(
             store, token, display_name=shown, username=name, email=email, password=payload.password,
-            language="", mail=kontenpost.can_mail(db), older_request=older,
+            language="", browser=request.headers.get("accept-language", ""), mail=kontenpost.can_mail(db),
+            older_request=older,
             proven=bool(mailed and invited and email.lower() == invited.lower()),
         )
     except nexkonten.AccountError as exc:

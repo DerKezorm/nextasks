@@ -27,7 +27,7 @@ import { errorText, problemText, returnErrorText } from '../../lib/errors'
 import { usePasswordConfirm } from '../../lib/passwordConfirm'
 import { dayOf } from '../../lib/time'
 import { useAuth } from '../../state/auth'
-import { confirmLine, DISPLAY_NAME_MAX, EMAIL_MAX, fieldLabel, FIELDS, PAGES, PASSWORD_MIN, passwordChanged, screenFields, SECOND_FACTOR_STATE, USERNAME_MAX } from '../../vendor/nexkonten/konten'
+import { confirmLine, DISPLAY_NAME_MAX, EMAIL_MAX, fieldLabel, FIELDS, languageField, PAGES, PASSWORD_MIN, passwordChanged, screenFields, SECOND_FACTOR_STATE, USERNAME_MAX } from '../../vendor/nexkonten/konten'
 import { Badge, Box, Card, CheckboxRow, ConfirmDialog, Field, Notice, Row, Rows, SelectField } from '../../vendor/nexui'
 import { SignOutCard, UnconfirmedEmailBox } from '../../vendor/nexkonten/AccountCards'
 import { pagePart } from './accountPages'
@@ -72,6 +72,7 @@ export function AccountTab({ part }: { part: AccountPart }) {
   const [busy, setBusy] = useState(false)
   // Built-in languages at once, the operator's own as soon as the server answered (the shared module sprachen).
   const languages = useLanguageOptions(ownLanguages, BUILT_IN)
+  const languageChoice = languageField(me?.language, languages, t)
 
   if (!me) return null
   const withPassword = me.sign_in === 'password'
@@ -286,15 +287,13 @@ export function AccountTab({ part }: { part: AccountPart }) {
               <Field label={t('account.password')} value={own} onChange={(event) => setOwn(event.target.value)} type="password" autoComplete="current-password" />
             </ConfirmDialog>
           )}
+          {/* The language the account keeps, "" as "As the browser", never the page's (konten 1.2.0, languageField). */}
           <SelectField
             label={t(pagePart('profile', 'language').title)}
-            value={me.language}
-            hints={[t('me.looks.languageHint')]}
+            value={languageChoice.value}
+            hints={[t(FIELDS.language.hint)]}
             data-testid="language-select"
-            options={[
-              { value: '', label: t('me.looks.browser') },
-              ...languages.map((option) => ({ value: option.code, label: option.added ? `${option.name} ${t('me.looks.byOperator')}` : option.name })),
-            ]}
+            options={languageChoice.choices}
             onChange={(event) => {
               const code = event.target.value
               void run(async () => {

@@ -220,9 +220,10 @@ class PostStore:
         outbox.after_mail_attempt(self.db, item.letter.key or "", error, given_up)
 
     def recipient(self, account: object) -> Recipient | None:
-        """The address that counts, the account's language (its own, then its browser's; the module's letters speak
-        de, en and fr), its name, its zone."""
-        from . import emailaddr
+        """The address that counts, the account's language (the chain of every mail of the account module: its own,
+        its browser's, the first operator's own and browser's, else English; konten 1.2.0, post 1.2.0), its name, its
+        zone."""
+        from . import emailaddr, kontenpost
 
         try:
             row = self.db.get(Account, int(str(account)))
@@ -230,8 +231,8 @@ class PostStore:
             return None
         if row is None or not row.email or not emailaddr.confirmed(row):
             return None
-        language = (row.language or row.browser_language or "").split("-")[0].split("_")[0].strip().lower()
-        return Recipient(row.email, language, row.display_name or row.name, row.timezone or "")
+        return Recipient(row.email, kontenpost.language_for(self.db, row), row.display_name or row.name,
+                         row.timezone or "")
 
 
 @contextmanager

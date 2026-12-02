@@ -106,18 +106,6 @@ def announce_setup_code(db: Session) -> None:
     setup.announce_setup(KontenStore(db))
 
 
-#: The first language of an ``Accept-Language`` header: ``de`` from ``de-DE,de;q=0.9,en;q=0.8``.
-_FIRST_LANGUAGE = re.compile(r"\s*([A-Za-z]{2,3})(?:[-_][A-Za-z0-9]{1,8})*\s*(?:[;,]|$)")
-
-
-def note_browser_language(account: Account, header: str) -> None:
-    """Remembers the browser's language at a sign-in, for what the server writes for the account while it has no
-    language of its own (Prüfgang E33). Stored with the session the sign-in starts."""
-    found = _FIRST_LANGUAGE.match(header or "")
-    if found:
-        account.browser_language = found.group(1).lower()
-
-
 @lru_cache(maxsize=1)
 def _dummy_hash() -> str:
     """A hash to verify against for an unknown name: the answer takes as long as for a wrong password."""

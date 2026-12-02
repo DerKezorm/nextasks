@@ -87,6 +87,22 @@ def _schema(path: Path) -> tuple[dict[str, set[str]], dict[str, int]]:
 def bestand() -> tuple[dict[str, set[str]], dict[str, int]]:
     """The 0.8.0 database in place of the test database, then the start of the running version. Gives what the old
     database held (columns per table, rows per counted table), read before the start."""
+    return _load()
+
+
+#: What 0.8.0 kept at anna's sign-in from a French browser (``accounts.browser_language``, set by 0.8.0 at every
+#: sign-in; the fixture's browsers sent no ``Accept-Language``).
+ANNA_FRENCH = "UPDATE accounts SET browser_language = 'fr' WHERE name = 'anna'"
+
+
+@pytest.fixture
+def bestand_speaking() -> tuple[dict[str, set[str]], dict[str, int]]:
+    """As ``bestand``, with a browser's language 0.8.0 kept for anna (``ANNA_FRENCH``)."""
+    return _load(ANNA_FRENCH)
+
+
+def _load(*kept: str) -> tuple[dict[str, set[str]], dict[str, int]]:
+    """``kept``: statements for values 0.8.0 wrote in its own columns, run on the old database before the start."""
     folder = Path(tempfile.mkdtemp(prefix="nextasks-bestand-load-"))
     loaded = folder / "bestand.db"
     plain = sqlite3.connect(str(loaded))
@@ -97,6 +113,8 @@ def bestand() -> tuple[dict[str, set[str]], dict[str, int]]:
         plain.execute("UPDATE accounts SET email_pending_until = datetime('now', '+20 hours') WHERE email_pending <> ''")
         # A paired device rests after 365 days unused.
         plain.execute("UPDATE app_devices SET last_seen_at = datetime('now')")
+        for statement in kept:
+            plain.execute(statement)
         plain.commit()
     finally:
         plain.close()
@@ -451,3 +469,59 @@ def test_after_the_change_nextasks_describes_itself_to_other_nex_apps_and_the_ty
     assert found.json()["app"] == "nextasks" and found.json()["connect"] is True
     account = next(a for a in ACCOUNTS if a.get("api_token"))
     assert browser().get("/api/v1/me", headers={"Authorization": f"Bearer {account['api_token']}"}).status_code == 200
+
+
+# --- konten 1.2.0: the language of the mails ---------------------------------------------------------------------------
+
+
+def _account_named(name: str) -> dict[str, Any]:
+    return next(a for a in ACCOUNTS if a["name"] == name)
+
+
+def _languages(name: str) -> tuple[str, str]:
+    with SessionLocal() as db:
+        row = db.query(Account).filter_by(name=name).one()
+        return row.language, row.browser_language
+
+
+def _forgot_mail_speaks(post: list, account: dict[str, Any]) -> str:
+    """The language of the mail "New password" to ``account`` (``Content-Language``, post 1.1.0)."""
+    post.clear()
+    answer = browser().post("/api/auth/forgot", json={"name": _name(account)})
+    assert answer.status_code == 202, answer.text
+    assert len(post) == 1, post
+    return dict(post[0][1].headers)["Content-Language"]
+
+
+def test_after_the_change_a_chosen_language_stays_and_its_mails_speak_it(bestand: Any, post: list) -> None:
+    """The operator chose German in 0.8.0: a sign-in from a French browser keeps that browser at the account, the
+    choice stays, and the mails go out in German."""
+    operator = _account_named("betreiber")
+    assert _languages("betreiber") == ("de", "")
+    client = browser()
+    client.headers["Accept-Language"] = "fr-FR,fr;q=0.9"
+    with_password(client, operator)
+    assert _languages("betreiber") == ("de", "fr")
+    assert _forgot_mail_speaks(post, operator) == "de"
+
+
+def test_after_the_change_a_kept_browser_language_stays_and_its_mails_speak_it(
+    bestand_speaking: Any, post: list,
+) -> None:
+    """0.8.0 kept anna's browser (French) and she chose nothing: after the update she keeps it, and the mails speak it
+    rather than the operator's German."""
+    anna = _account_named("anna")
+    assert _languages("anna") == ("", "fr")
+    assert _forgot_mail_speaks(post, anna) == "fr"
+
+
+def test_after_the_change_an_account_without_any_language_still_hears_the_operators(bestand: Any, post: list) -> None:
+    """Nothing known of anna: the mails speak the operator's German, as in 0.8.0; her next sign-in from a German
+    browser keeps it at the account."""
+    anna = _account_named("anna")
+    assert _languages("anna") == ("", "")
+    assert _forgot_mail_speaks(post, anna) == "de"
+    client = browser()
+    client.headers["Accept-Language"] = "de-AT,de;q=0.9"
+    with_password(client, anna)
+    assert _languages("anna") == ("", "de")

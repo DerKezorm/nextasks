@@ -334,8 +334,10 @@ def sign_in(db: Session, request: Request, response: Response, account: AccountR
             by_provider: bool = False, remember: bool = True, tell: bool = False) -> dict[str, Any]:
     """The session starts. ``tell``: a sign-in by its owner (password, provider, passkey), not right after a setup
     or an invitation; from a browser that never signed in as the account, an address that counts hears of it ("New
-    sign-in", unless the person turned that off)."""
-    accounts.note_browser_language(account, request.headers.get("accept-language", ""))
+    sign-in", unless the person turned that off). Every way in comes through here (password, provider, passkey, the
+    code step, the setup, an invitation): the browser's language is kept at the account (konten 1.2.0, committed
+    there), before the space "Private" is named in it."""
+    profiles.note_browser_language(KontenStore(db), account.id, request.headers.get("accept-language", ""))
     ensure_private(db, account)
     known = bool(browser_mark(db, request, account.id))
     token = start_session(db, account, client_ip(request), request.headers.get("user-agent", ""),
@@ -400,7 +402,7 @@ def setup(payload: SetupIn, request: Request, response: Response, db: DbSession)
     try:
         done = konten_setup.setup(
             KontenStore(db), code=payload.code, display_name=shown, username=username, email=payload.email,
-            password=payload.password, language=language,
+            password=payload.password, language=language, browser=request.headers.get("accept-language", ""),
         )
     except nexkonten.AccountError as exc:
         if exc.code == "setup_code_wrong":

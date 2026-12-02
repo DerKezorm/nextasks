@@ -18,6 +18,7 @@ from sqlalchemy import select, update
 from app.db import SessionLocal
 from app.main import app
 from app.models import (
+    OPERATOR,
     Account,
     NotifyOutbox,
     NotifyRoute,
@@ -27,7 +28,7 @@ from app.models import (
 )
 from app.services import channels, emailaddr, logs, notifyprefs, outbox, reports, settings_service
 
-from .conftest import PASSWORD
+from .conftest import PASSWORD, make_account
 from .sync_helpers import API, batch, make_list, make_reminder, person, private_space, put, shared_space
 
 PUBLIC = "https://tasks.example.test"
@@ -89,6 +90,17 @@ def postbox(monkeypatch: pytest.MonkeyPatch) -> type[Postbox]:
     monkeypatch.setattr(smtplib, "SMTP", Postbox)
     monkeypatch.setattr(smtplib, "SMTP_SSL", Postbox)
     return Postbox
+
+
+def operator_speaks(language: str) -> None:
+    """The first operator (made when there is none) keeps ``language`` as its own."""
+    with SessionLocal() as db:
+        first = db.scalar(select(Account).where(Account.role == OPERATOR).order_by(Account.id).limit(1))
+        if first is None:
+            first = Account(name="operator", role=OPERATOR, password_hash="")
+            db.add(first)
+        first.language = language
+        db.commit()
 
 
 def mail_server(public: str = PUBLIC) -> None:
@@ -744,3 +756,47 @@ def test_mail_an_older_version_left_waiting_moves_into_the_one_outbox(postbox: t
     assert send_all() == 1
     assert [mail["Subject"] for mail in postbox.sent[before:]] == ["Mein Tag: 1 Aufgabe"]
     assert send_all() == 0
+
+
+def test_a_letter_to_an_account_speaks_the_chain_of_the_account_module() -> None:
+    """konten 1.2.0, post 1.2.0: ``Store.recipient`` names the account's own language, else its browser's, else the
+    first operator's, the same chain as every mail of the account module."""
+    from app.services.post_store import PostStore
+
+    operator_speaks("de")
+    kim = make_account("kim")
+    with SessionLocal() as db:
+        row = db.get(Account, kim.id)
+        assert row is not None
+        row.email = row.email_counted = "kim@example.test"
+        db.commit()
+        assert emailaddr.confirmed(row)
+        recipient = PostStore(db).recipient(kim.id)
+        assert recipient is not None and recipient.language == "de"
+        row.browser_language = "fr"
+        db.commit()
+        recipient = PostStore(db).recipient(kim.id)
+        assert recipient is not None and recipient.language == "fr"
+
+
+def test_the_mail_of_a_share_speaks_the_receivers_chain_not_the_sharers() -> None:
+    """konten 1.2.0, post 1.2.0: since 0.10.0 the page shares a space with an account (module teilen) instead of
+    mailing an invitation; the mail "X shared Y with you" speaks the receiver's chain (here its browser's, French),
+    neither the sharer's (English) nor the first operator's (German)."""
+    from app.vendor.nexpost import testing
+
+    mail_server()
+    operator_speaks("de")
+    alex_account, alex = person("alex")
+    sam_account, _sam = person("sam")
+    with SessionLocal() as db:
+        db.execute(update(Account).where(Account.id == alex_account.id).values(language="en"))
+        db.execute(update(Account).where(Account.id == sam_account.id).values(
+            language="", browser_language="fr", email="sam@example.test", email_counted="sam@example.test"))
+        db.commit()
+    family = shared_space(alex)
+    with testing.catch_mail() as caught:
+        answer = alex.put(f"/api/sharing/space/{family}/people/{sam_account.id}", json={"level": "edit"})
+    assert answer.status_code == 200, answer.text
+    [letter] = [letter for letter in caught.letters if letter.kind == "share"]
+    assert letter.to == "sam@example.test" and letter.header("Content-Language") == "fr"
