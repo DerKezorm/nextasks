@@ -22,6 +22,8 @@
     "small": [
       "„Verlassen …“ steht jetzt direkt im Menü des Bereichs.",
       "Die Suche und die Symbolwahl leeren sich mit dem X im Feld oder mit Escape, wie in allen nex-Apps.",
+      "Mails von nextasks kommen in der Sprache deines Kontos. Steht dein Profil auf „Wie der Browser“, nimmt nextasks die Sprache deines Browsers bei der letzten Anmeldung; eine Einladung kommt in der Sprache dessen, der einlädt.",
+      "Eine Sprache, die der Betreiber als Datei hinzufügt, erreicht jetzt auch die Karten aus den gemeinsamen Modulen (Geräte, Schlüssel, Log, Sicherung …); die Vorlage unter Server › Allgemein › Sprachen enthält ihre Wörter.",
       "Die iPhone-App aus dem App Store merkt davon nichts: Einladungslinks aus der App gelten weiter.",
       "Programme sehen unter /api/v1 und in den KI-Werkzeugen neben role jetzt auch level (edit oder manage)."
     ]

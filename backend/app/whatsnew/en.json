@@ -22,6 +22,8 @@
     "small": [
       "“Leave …” is now right in the space’s menu.",
       "The search and the symbol picker empty with the X in the field or with Escape, as in every nex app.",
+      "Mails from nextasks come in your account’s language. With your profile on “As the browser”, nextasks takes the language of your browser at the last sign-in; an invitation comes in the language of whoever invites.",
+      "A language the operator adds as a file now reaches the cards of the shared modules too (devices, keys, log, backup …); the template under Server › General › Languages carries their words.",
       "The iPhone app from the App Store notices nothing: invitation links from the app keep working.",
       "Programs see level (edit or manage) next to role under /api/v1 and in the AI tools."
     ]
