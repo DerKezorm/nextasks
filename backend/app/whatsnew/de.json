@@ -9,12 +9,12 @@
       },
       {
         "title": "Immich verbinden",
-        "where": "Einstellungen › Mein Konto › Verbindungen › Immich",
+        "where": "Mein Konto › Verbindungen › Immich",
         "body": "Jede Person verbindet ihr eigenes Immich-Konto mit einem eigenen API-Schlüssel. Die Karte führt direkt zur Schlüsselseite deines Immich, nennt die nötigen Rechte und prüft den Schlüssel sofort. Der Schlüssel bleibt versiegelt auf dem Server und wird nie wieder angezeigt; „Trennen“ löscht ihn."
       },
       {
         "title": "Für den Betreiber",
-        "where": "Einstellungen › Server › Verbindungen › Immich",
+        "where": "Server › Verbindungen › Immich",
         "body": "Immich ist ab Werk aus. Der Betreiber trägt die eine Adresse des Immich ein, prüft sie und schaltet „Immich erlaubt“ ein. Unter Server › Konten nimmt er einzelnen Konten das Recht „Immich erlaubt“, wenn sie es nicht nutzen sollen."
       }
     ],

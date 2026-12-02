@@ -9,12 +9,12 @@
       },
       {
         "title": "Connecting Immich",
-        "where": "Settings › My account › Connections › Immich",
+        "where": "My account › Connections › Immich",
         "body": "Everybody connects their own Immich account with a key of their own. The card leads straight to the key page of your Immich, names the rights needed and checks the key at once. The key stays sealed on the server and is never shown again; “Disconnect” deletes it."
       },
       {
         "title": "For the operator",
-        "where": "Settings › Server › Connections › Immich",
+        "where": "Server › Connections › Immich",
         "body": "Immich is off from the start. The operator enters the one address of the Immich, checks it and switches on “Immich allowed”. Under Server › Accounts the operator takes the right “Immich allowed” from single accounts that should not use it."
       }
     ],
