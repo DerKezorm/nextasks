@@ -139,6 +139,9 @@ export class FakeServer {
   }
   features = ['changes', 'batch', 'files', 'wait', 'invites', 'webpush', 'space_prefs', 'filters', 'comments']
   limits = { attachment_bytes: 50 * 1024 * 1024 }
+  /** The account's Immich (the shared module immich, `/api/immich`): its state and what the timeline holds; a code in
+   * `refuse` answers "take" of that asset with nextasks' refusal. null: the server has no Immich (404, as an older one). */
+  immich: { state: string; assets: { id: string; kind: 'image' | 'video'; name: string; size: number | null; taken_at: string; duration_ms: number | null }[]; refuse: Record<string, [number, string]> } | null = null
   failures: Failure[] = []
   requests: { method: string; path: string; body: unknown }[] = []
   /** The operator's own languages (`/api/locales`, the shared module sprachen): code -> name, texts, and the
@@ -670,6 +673,36 @@ export class FakeServer {
     const row: Row = { kind: 'attachment', id, data: { id, reminder_id: reminderId, name, mime: file.type || 'application/octet-stream', size: file.size, hash, created_by: account, created_at: this.iso() }, clock: {}, cursor: this.bump() }
     this.rows.set(`attachment:${id}`, row)
     return done(this.result(opId, true, null, row, account))
+  }
+
+  /** The routes of the shared module immich as nextasks mounts them: the state with what the dialog offers, the
+   * timeline, and "take", which keeps the file the way of `/files` (an attachment of a task the account sees). */
+  private immichCall(method: string, path: string, body: Data, account: number | null): Answer {
+    if (account === null) return error(401, 'sign_in_required')
+    const own = this.immich
+    if (!own) return error(404, 'not_found')
+    if (path === '/api/immich' && method === 'GET') {
+      return { status: 200, body: { state: own.state, reason: null, problem: null, missing: [], address: 'https://photos.example.com', keys_page: 'https://photos.example.com/user-settings?isOpen=api-keys', needed: [], optional: [], account: { name: 'Robin', email: 'robin@example.com' }, version: '1.140.1', since: this.iso(), ok_at: this.iso(), stale_since: null, picker: { accepts: ['image', 'video'], limit: this.limits.attachment_bytes, forms: ['original'], albums: true, people: false } } }
+    }
+    if (path === '/api/immich/timeline') return { status: 200, body: { assets: own.assets, next: null } }
+    if (path === '/api/immich/albums') return { status: 200, body: { albums: [] } }
+    if (path === '/api/immich/recent') return { status: 200, body: { assets: [], next: null, more: false } }
+    const take = path.match(/^\/api\/immich\/assets\/([^/]+)\/take$/)
+    if (take && method === 'POST') {
+      const asset = own.assets.find((a) => a.id === take[1])
+      if (!asset) return error(404, 'immich_not_found')
+      const refused = own.refuse[asset.id]
+      if (refused) return error(refused[0], refused[1])
+      const target = (body.target ?? {}) as { reminder_id?: string; id?: string }
+      const reminder = this.row('reminder', String(target.reminder_id ?? ''))
+      if (!reminder || !this.sees(account, reminder)) return error(404, 'not_found')
+      const id = String(target.id ?? '')
+      if (!UUID.test(id)) return error(422, 'invalid_input')
+      const row: Row = { kind: 'attachment', id, data: { id, reminder_id: reminder.id, name: asset.name, mime: asset.kind === 'video' ? 'video/quicktime' : 'image/jpeg', size: asset.size ?? 1, hash: hashOf(new TextEncoder().encode(asset.id)), created_by: account, created_at: this.iso() }, clock: {}, cursor: this.bump() }
+      this.rows.set(`attachment:${id}`, row)
+      return { status: 201, body: this.result('', true, null, row, account) }
+    }
+    return error(404, 'not_found')
   }
 
   // ---- Members and invitations ------------------------------------------------------------------------------------------
@@ -1338,6 +1371,7 @@ export class FakeServer {
     const locale = path.match(/^\/api\/locales\/([^/]+)$/)
     if (locale) return this.localeCall(method, decodeURIComponent(locale[1]), body, account, headers)
     if (path.startsWith('/api/sharing/') || path.startsWith(`${BASE}/sharing/`)) return this.sharingCall(method, path, json, account)
+    if (path === '/api/immich' || path.startsWith('/api/immich/')) return this.immichCall(method, path, json, account)
     if (!path.startsWith(BASE)) return this.old(method, path, json) ?? error(404, 'not_found')
     if (account === null) return error(401, 'not_signed_in')
     if (headers['x-nextasks-client'] !== undefined && headers['x-nextasks-client'] !== 'web') return error(403, 'bad_client')

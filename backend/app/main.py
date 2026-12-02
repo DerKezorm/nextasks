@@ -55,6 +55,7 @@ from .routers import avatars as avatars_router
 from .routers import backups as backups_router
 from .routers import connect as connect_router
 from .routers import connections as connections_router
+from .routers import immich as immich_router
 from .routers import locales as locales_router
 from .routers import logs as logs_router
 from .routers import passkeys as passkeys_router
@@ -67,6 +68,7 @@ from .services import (
     accounts,
     backups,
     devices,
+    immich_store,
     locales,
     logs,
     net,
@@ -297,6 +299,12 @@ app.include_router(whats_new_api.router(viewer=whats_new_viewer))
 teilen_store.configure()
 for sharing_router in teilen_store.routers():
     app.include_router(sharing_router)
+# The shared module immich (0.1.2): "Aus Immich" beside "Add file" in a task's details; its cards under My account ›
+# Connections and Server › Connections. Connecting only in the browser; the iPhone app reads and takes under
+# ``/api/app/1/immich`` (out of ``PROMISED`` like the routes of teilen, ``hello.features`` ``immich``).
+immich_store.configure()
+app.include_router(immich_router.browser_router())
+app.include_router(immich_router.app_router())
 
 # The shared sign-in module learns who it runs in before the first request (vendor/nexoidc).
 oidc_store.configure()

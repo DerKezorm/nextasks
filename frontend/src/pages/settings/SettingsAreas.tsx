@@ -14,6 +14,7 @@ import { WhatYouSeeCard } from '../../vendor/nexkonten/AccountCards'
 import { MailCard } from '../../vendor/nexpost/MailCard'
 import { mcpRequest, useMcpWords } from '../../lib/mcp'
 import { useWhen } from '../../lib/useWhen'
+import { ImmichAccountCard, ImmichServerCard } from '../../immich/Cards'
 import { DEVICES_BASE, deviceRequest, SERVER_CONNECTIONS_HREF } from '../../lib/devices'
 import { McpOperatorSettings, PendingRequests, ToolRights } from '../../vendor/nexmcp'
 import { AllKeysCard, ApiKeysCard, InterfacesCard, ToolsCard, type KeyRequest } from '../../vendor/nexschluessel'
@@ -66,8 +67,8 @@ export function AreaContent({ area }: { area: AreaSlug }) {
 }
 
 /** Mein Konto › Connections: the iPhone app's devices (the device module's card), installing on this device, the
- * other nex apps that use the tasks (verbinden), the API keys, the AI tools (MCP: programs and MCP keys, their rights
- * per tool, the requests that wait). */
+ * other nex apps that use the tasks (verbinden), Immich (the shared module immich), the API keys, the AI tools (MCP:
+ * programs and MCP keys, their rights per tool, the requests that wait). */
 function ConnectionsArea() {
   const { t, i18n } = useTranslation()
   const { me } = useAuth()
@@ -78,6 +79,8 @@ function ConnectionsArea() {
       <DevicesCard request={deviceRequest} base={DEVICES_BASE} app="nextasks" language={i18n.language} when={when} operator={me?.role === 'operator'} serverHref={SERVER_CONNECTIONS_HREF} />
       <InstallCard />
       <OtherApps app="nextasks" request={request} areaWord={t('mcp.areas')} language={i18n.language} when={when} operator={me?.role === 'operator'} />
+      {/* Immich (the shared module immich), after the other nex apps: its card brings "Aus Immich" into the tasks. */}
+      <ImmichAccountCard />
       <ApiKeysCard request={request} things={t('settings.things')} thingsDative={t('settings.thingsDative')} words={{ areas: t('apiTokens.where') }} docsHref={API_DOCS} operator={me?.role === 'operator'} when={when} />
       <ToolsCard request={request} words={{ areas: t('apiTokens.where') }} when={when} extra={(key) => <ToolRights request={mcpRequest} keyId={key.id} words={words} />}>
         <PendingRequests request={mcpRequest} words={words} when={when} viewHref={(entry) => `/mcp/requests/${entry.id}`} />
@@ -109,13 +112,15 @@ function GeneralArea() {
   )
 }
 
-/** Server › Connections (E67), the operator's mirror of My account › Connections: the other nex apps (verbinden), then
- * the interfaces (the module schluessel's: API, MCP with its settings, the iPhone app, pairing). */
+/** Server › Connections (E67), the operator's mirror of My account › Connections: the other nex apps (verbinden),
+ * Immich (the shared module immich), then the interfaces (the module schluessel's: API, MCP with its settings, the
+ * iPhone app, pairing). */
 function ServerConnectionsArea() {
   const words = useMcpWords()
   return (
     <>
       <ConnectionsOperatorCard app="nextasks" request={request} />
+      <ImmichServerCard />
       <InterfacesCard request={request} docsHref={API_DOCS} after={{ mcp: <McpOperatorSettings request={mcpRequest} words={words} /> }} />
     </>
   )

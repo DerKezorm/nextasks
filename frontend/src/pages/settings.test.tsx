@@ -257,11 +257,11 @@ describe('Server › General when the server stumbles', () => {
 describe('Server › Connections (E67)', () => {
   const cards = (page: HTMLElement) => [...page.querySelectorAll('[data-card]')].map((card) => card.getAttribute('data-card'))
 
-  it('holds "Other nex apps", then "Interfaces" with every switch of both, under the title and line of the kit', async () => {
+  it('holds "Other nex apps", "Immich", then "Interfaces" with every switch of both, under the title and line of the kit', async () => {
     const { server } = smallWorld()
     const page = await mount(server, '/settings/server-connections')
     const area = page.querySelector('[data-testid="settings-area-server-connections"]') as HTMLElement
-    expect(cards(page)).toEqual(['nex-apps', 'interfaces'])
+    expect(cards(page)).toEqual(['nex-apps', 'immich', 'interfaces'])
     const kit = areaText(NEXUI_TEXTS.en, 'server-connections', { app: 'nextasks' })!
     expect(area.querySelector('h1')?.textContent).toBe(kit.title)
     expect(kit.title).toBe('Connections')
@@ -283,7 +283,7 @@ describe('Server › Connections (E67)', () => {
     for (const anchor of ['#nex-apps', '#interfaces']) {
       const page = await mount(server, `/settings/general${anchor}`)
       expect(where.path + where.hash).toBe(`/settings/server-connections${anchor}`)
-      expect(cards(page)).toEqual(['nex-apps', 'interfaces'])
+      expect(cards(page)).toEqual(['nex-apps', 'immich', 'interfaces'])
       await unmount()
     }
     // A member lands on the profile, as for every server area.

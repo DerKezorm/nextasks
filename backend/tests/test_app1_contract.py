@@ -77,10 +77,10 @@ def test_the_surface_is_exactly_the_promised_one() -> None:
 def test_every_promised_address_has_an_answer_shape() -> None:
     """Without one there would be nothing to keep, and the imprint would be empty. Only addresses that answer with a
     status or a file go without."""
-    # The routes of the shared module teilen (``/api/app/1/sharing``) answer as its contract says
-    # (``tests/nexteilen``), not by a model of nextasks.
+    # The routes of the shared modules teilen (``/api/app/1/sharing``) and immich (``/api/app/1/immich``) answer as
+    # their contracts say (``tests/nexteilen``, ``tests/neximmich``), not by a model of nextasks.
     without = {key for key, fields in _fields_per_route().items()
-               if not fields and not key.split(" ", 1)[1].startswith(f"{PREFIX}/sharing/")}
+               if not fields and not key.split(" ", 1)[1].startswith((f"{PREFIX}/sharing/", f"{PREFIX}/immich"))}
     assert without <= {"DELETE /api/app/1/device", "GET /api/app/1/files/{attachment_id}",
                        "GET /api/app/1/people/{account_id}/avatar", "DELETE /api/app/1/spaces/{space_id}/invites/{invite_id}",
                        "DELETE /api/app/1/spaces/{space_id}/members/{account_id}"}, sorted(without)

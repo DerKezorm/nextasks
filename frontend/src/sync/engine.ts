@@ -317,6 +317,13 @@ export class SyncEngine {
     this.overlay(rec)
   }
 
+  /** What the server made outside the queue (a file taken from Immich, the shared module immich): shown at once, as the
+   * `current` of a result is; the next `/changes` brings the same. */
+  adopt(items: Item[]): void {
+    for (const item of items) this.receive(item)
+    this.bump()
+  }
+
   /** The own waiting changes of one record, in their order. */
   private overlay(rec: Rec): void {
     const key = keyFor(rec.kind, rec.id)

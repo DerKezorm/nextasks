@@ -21,6 +21,7 @@ import { useEngine, useView } from '../state/sync'
 import { cleanTags } from '../sync/fields'
 import { APP_BASE } from '../sync/transport'
 import type { Attachment, Data, Reminder } from '../sync/types'
+import { ImmichFromButton, useImmichPicking } from '../immich/usePicker'
 import { CommentsSection } from './CommentsSection'
 import { Mark } from './Mark'
 import { NotesField } from './NotesField'
@@ -136,6 +137,8 @@ export function DetailPane({ reminder, mode = 'popup', draft }: { reminder: Remi
   const limit = engine.me?.limits.attachment_bytes ?? 50 * 1024 * 1024
   const popup = mode === 'popup'
   const close = popup ? shell.closeReminder : shell.closePane
+  // "Aus Immich" beside "Attach file", only with the account's Immich connected (the shared module immich).
+  const immich = useImmichPicking(reminder.id, setProblem)
 
   const setDue = (date: string | null, time: string | null) => put(dueChange(reminder, date, time))
 
@@ -151,7 +154,8 @@ export function DetailPane({ reminder, mode = 'popup', draft }: { reminder: Remi
   }, [popup])
 
   const onKey = (e: KeyboardEvent<HTMLElement>) => {
-    if (repeating) return
+    // A dialog over the details (the rule of repeating, "Aus Immich") keeps the keys for itself.
+    if (repeating || immich.picking) return
     if (e.key === 'Escape') {
       e.stopPropagation()
       close()
@@ -467,9 +471,12 @@ export function DetailPane({ reminder, mode = 'popup', draft }: { reminder: Remi
               draft ? (
                 <span className="text-xs">{t('detail.filesNeedTitle')}</span>
               ) : (
-                <button type="button" className="text-xs font-medium text-accent-400 hover:underline" onClick={() => files.current?.click()}>
-                  {t('detail.addFile')}
-                </button>
+                <span className="flex items-center gap-3">
+                  <button type="button" className="text-xs font-medium text-accent-400 hover:underline" onClick={() => files.current?.click()}>
+                    {t('detail.addFile')}
+                  </button>
+                  {immich.connected && <ImmichFromButton onClick={immich.open} />}
+                </span>
               )
             }
           >
@@ -498,6 +505,7 @@ export function DetailPane({ reminder, mode = 'popup', draft }: { reminder: Remi
               </ul>
             )}
           </Row>
+          {immich.element}
           <input
             ref={files}
             type="file"

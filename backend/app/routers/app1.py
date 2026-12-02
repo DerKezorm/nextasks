@@ -295,8 +295,10 @@ def features(db: Any) -> list[str]:
     # ``comments``: the kind ``comment`` is known here (contract 0.9); an app sends it only where it is named.
     # ``shares``: sharing through the shared module teilen under ``/api/app/1/sharing`` (contract 0.10): the people of
     # the server with pictures, the levels ``edit``/``manage``; ``invites`` stays while the app of before uses it.
+    # ``immich``: "Aus Immich" under ``/api/app/1/immich`` (the shared module immich, ``routers/immich.py``): the
+    # dialog and taking a photo or video into a task the way of ``/files``; connecting only in the browser.
     offered = ["changes", "batch", "files", "wait", "invites", "space_prefs", "filters", "devices", "own_colors",
-               "rotation", "comments", "shares"]
+               "rotation", "comments", "shares", "immich"]
     if push.relay_url():
         offered.append("push")
     if webpush.ready(db):
@@ -664,25 +666,9 @@ async def upload(
                                         max_bytes=limit)
                         digest.update(chunk)
                         await handle.write(chunk)
-            hexdigest = digest.hexdigest()
-            if clean and size and (code is None or code.startswith("same:")):
-                # Before the hash is compared or kept: the row, the file and an upload sent again all agree on it.
-                hexdigest, size = await run_in_threadpool(_clean_photo, received, hexdigest, size)
-            if code is None and size == 0:
-                code = "invalid"
-            if code is not None and code.startswith("same:"):
-                same = code.removeprefix("same:") == hexdigest
-                result: dict[str, Any] = {"op_id": op_id, "ok": same}
-                if not same:
-                    result.update(code="invalid", fields=["file"])
-            elif code is not None:
-                result = {"op_id": op_id, "ok": False, "code": code}
-                if code == "invalid":
-                    result["fields"] = ["file"]
-            else:
-                saved = await run_in_threadpool(_save_upload, found, attachment_id, reminder_id, name, mime,
-                                                hexdigest, size, received)
-                result = {**saved, "op_id": op_id}
+            result = await run_in_threadpool(settle_upload, found, attachment_id, reminder_id, name, mime, code,
+                                             received, digest.hexdigest(), size, clean)
+            result["op_id"] = op_id
         finally:
             received.unlink(missing_ok=True)
         result["_target"] = attachment_id
@@ -690,6 +676,46 @@ async def upload(
         return JSONResponse(await run_in_threadpool(_answer_upload, found, op, result, attachment_id))
     finally:
         running.__exit__(None, None, None)
+
+
+def settle_upload(found: Caller, attachment_id: str, reminder_id: str, name: str, mime: str, code: str | None,
+                  received: Any, hexdigest: str, size: int, clean: bool) -> dict[str, Any]:
+    """What becomes of a file received whole (``POST /files`` and "Aus Immich", ``services/immich_store.py``): a photo
+    loses its metadata, an empty file is refused, the same attachment sent again is compared by its hash, a new one is
+    kept. The result as ``/files`` answers it (``op_id`` empty, the caller sets its own)."""
+    if clean and size and (code is None or code.startswith("same:")):
+        # Before the hash is compared or kept: the row, the file and an upload sent again all agree on it.
+        hexdigest, size = _clean_photo(received, hexdigest, size)
+    if code is None and size == 0:
+        code = "invalid"
+    if code is not None and code.startswith("same:"):
+        same = code.removeprefix("same:") == hexdigest
+        result: dict[str, Any] = {"op_id": "", "ok": same}
+        if not same:
+            result.update(code="invalid", fields=["file"])
+        return result
+    if code is not None:
+        result = {"op_id": "", "ok": False, "code": code}
+        if code == "invalid":
+            result["fields"] = ["file"]
+        return result
+    return _save_upload(found, attachment_id, reminder_id, name, mime, hexdigest, size, received)
+
+
+def upload_plan(found: Caller, attachment_id: str, reminder_id: str) -> str | None:
+    """Why a file cannot go to the reminder (``not_found``, ``gone``, ``parent_missing``, ``invalid``), ``same:<hash>``
+    when this very attachment is there already, None when it may go."""
+    return _upload_plan(found, attachment_id, reminder_id)[0]
+
+
+def upload_rules() -> tuple[int, bool]:
+    """The largest attachment in bytes, and whether photos lose their metadata (``strip_location``)."""
+    return _rules()
+
+
+def answer_upload(found: Caller, result: dict[str, Any], attachment_id: str) -> dict[str, Any]:
+    """The answer of ``/files`` with ``current``, the attachment as the caller sees it now."""
+    return _answer_upload(found, {"type": "upload", "op_id": result.get("op_id", "")}, result, attachment_id)
 
 
 def _rules() -> tuple[int, bool]:

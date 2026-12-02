@@ -11,6 +11,7 @@ These travel inside the container image.
 |---|---|---|
 | Font Inter (via Fontsource) | The Inter Project Authors | OFL-1.1 |
 | Lucide icons (partly from Feather) | Lucide Icons and Contributors; Cole Bemis | ISC, MIT |
+| The Immich logo (windmill) on the cards **Immich** under My account › Connections and Server › Connections, as SVG paths from the icon collection dashboard-icons (homarr-labs), drawn on a neutral tile (`frontend/src/vendor/neximmich/ImmichMark.tsx`, the shared module immich); a trademark of the Immich project, used only to point to the service the cards connect to, no endorsement implied | Immich project (logo), homarr-labs (collection) | trademark of the Immich project; collection Apache-2.0 |
 
 nextasks loads no font, icon or script from another host.
 

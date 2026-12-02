@@ -25,6 +25,10 @@ DEFAULTS: dict[str, Any] = {
     #: Photos attached to tasks keep of their metadata only the orientation and the colour profile: no place, no
     #: device, no times (``services/media.py``). Off: they stay as they came.
     "strip_location": True,
+    #: The shared module immich: "Aus Immich" beside "Add file". Off on a new server (decision B2 of the plan "Immich –
+    #: Modul"); the one address of the operator's Immich, checked like the other nex apps.
+    "immich_allowed": False,
+    "immich_address": "",
     #: The address people use to reach nextasks: invitation links, the QR code of the app, the OIDC redirect. Empty
     #: means ``NEXTASKS_PUBLIC_URL``, and without that the request's own.
     "public_url": "",

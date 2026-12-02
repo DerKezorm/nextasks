@@ -134,9 +134,10 @@ export const ENGLISH: Texts = en
  * name the module gives there. Every such module belongs here: `nexsprachen.module.test.ts` looks through `vendor/`
  * and finds one that is missing. Loaded when needed (the card "Languages", tests), not with every start. */
 export async function moduleTables(): Promise<Record<string, unknown>> {
-  const [ui, geraete, log, mcp, post, schluessel, sicherung, sprachen, teilen, updates, verbinden] = await Promise.all([
+  const [ui, geraete, immich, log, mcp, post, schluessel, sicherung, sprachen, teilen, updates, verbinden] = await Promise.all([
     import('../vendor/nexui/texts'),
     import('../vendor/nexgeraete/geraete'),
+    import('../vendor/neximmich/immich'),
     import('../vendor/nexlog/log'),
     import('../vendor/nexmcp/mcp'),
     import('../vendor/nexpost/mailserver'),
@@ -150,6 +151,7 @@ export async function moduleTables(): Promise<Record<string, unknown>> {
   return {
     ui: ui.NEXUI_TEXTS.en,
     geraete: geraete.DEVICE_TEXTS.en,
+    immich: immich.IMMICH_TEXTS.en,
     log: log.LOG_TEXTS.en,
     mcp: mcp.MCP_TEXTS.en,
     post: post.POST_TEXTS.en,
