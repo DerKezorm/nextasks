@@ -11,7 +11,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 
 import { createFilter, deleteFilter, writeRules } from '../lib/actions'
 import { localDay } from '../lib/due'
-import { colorOf, iconFor } from '../lib/look'
+import { colorOf } from '../lib/color'
 import { useEngine, useView } from '../state/sync'
 import { cleanTags, textLength } from '../sync/fields'
 import { DONE_WORDS, DUE_WORDS, FILTER_STATES, filterItems, readRules, type Rules, type Who } from '../sync/tiles'
@@ -20,6 +20,7 @@ import { askDeleteFilter } from './Menus'
 import { personName } from './People'
 import { useShell } from './Shell'
 import { LookPicker, NameField } from './ThingDialogs'
+import { symbolOf } from '../vendor/nexui'
 
 /** The most the server takes for the conditions, written out (contract 0.5). */
 const RULES_MAX = 4000
@@ -59,7 +60,7 @@ export function FilterDialog({ filterId, onClose }: { filterId: string | null; o
   const filter = filterId ? view.filter(filterId) : undefined
   const [name, setName] = useState(filter?.name ?? '')
   const [color, setColor] = useState(filter?.color ?? 'blue')
-  const [icon, setIcon] = useState(filter?.icon ?? 'filter')
+  const [icon, setIcon] = useState(filter?.icon ?? 'funnel')
   const [rules, setRules] = useState<Rules>(() => readRules(filter?.rules))
   const [tag, setTag] = useState('')
   const shell = useShell()
@@ -209,12 +210,12 @@ export function FilterDialog({ filterId, onClose }: { filterId: string | null; o
             {view.spaces.map((space) => (
               <div key={space.id} className="flex flex-wrap gap-1.5">
                 <Chip on={rules.spaces.includes(space.id)} onClick={() => change({ spaces: toggled(rules.spaces, space.id) })} testId={`place-space-${space.name}`}>
-                  {createElement(iconFor(space.icon), { className: 'h-3.5 w-3.5 shrink-0', strokeWidth: 2, 'aria-hidden': true })}
+                  {createElement(symbolOf(space.icon).Icon, { className: 'h-3.5 w-3.5 shrink-0', strokeWidth: 2, 'aria-hidden': true })}
                   <span className="truncate font-semibold">{space.name}</span>
                 </Chip>
                 {view.listsOf(space.id).map((list) => (
                   <Chip key={list.id} on={rules.lists.includes(list.id)} onClick={() => change({ lists: toggled(rules.lists, list.id) })} testId={`place-list-${list.name}`}>
-                    {createElement(iconFor(list.icon), { className: 'h-3.5 w-3.5 shrink-0', strokeWidth: 2, style: { color: colorOf(list.color) }, 'aria-hidden': true })}
+                    {createElement(symbolOf(list.icon).Icon, { className: 'h-3.5 w-3.5 shrink-0', strokeWidth: 2, style: { color: colorOf(list.color) }, 'aria-hidden': true })}
                     <span className="truncate">{list.name}</span>
                   </Chip>
                 ))}

@@ -20,7 +20,7 @@ from typing import Annotated, Any
 from pydantic import PlainSerializer
 
 from ..models import CONTRACT_ROLES
-from . import fractional, gleichstand, gone, position, rotation, wiederholung
+from . import fractional, gleichstand, gone, position, rotation, symbols, wiederholung
 
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 STAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
@@ -116,7 +116,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     },
     "list_pref": {"show_completed": False, "notify_changes": False},
     "space_pref": {"hidden": False},
-    "filter": {"color": "blue", "icon": "filter", "rules": {}, "hidden": False},
+    "filter": {"color": "blue", "icon": "funnel", "rules": {}, "hidden": False},
     "tile_pref": {"hidden": False},
     "comment": {"text": "", "mentions": [], "attachment_id": None},
 }
@@ -239,8 +239,9 @@ def _color(value: Any) -> str:
 
 
 def _icon(value: Any) -> str:
-    # Any name: a name the list of symbols does not know shows ``list`` (``symbole.json``).
-    return text(value, 1, 64)
+    # Any name: a name the catalogue does not know shows ``list`` (ui 1.6.0). A caller of the short names of before
+    # 0.12.0 (``symbols.speaks_old``) sends those; they are stored as the lucide name.
+    return str(symbols.from_caller(text(value, 1, 64)))
 
 
 def valid_key(value: Any) -> bool:

@@ -27,11 +27,11 @@ export function seeded(german: boolean): FakeServer {
   const family = server.addSpace(w('Familie', 'Family'), robin, { color: 'green', icon: 'house' })
   server.join(family, alex, 'manager')
   server.join(family, sam, 'member')
-  const shopping = server.addList(family, w('Einkauf', 'Groceries'), { color: 'orange', icon: 'cart' })
+  const shopping = server.addList(family, w('Einkauf', 'Groceries'), { color: 'orange', icon: 'shopping-cart' })
   const home = server.addList(family, w('Haushalt', 'Home'), { color: 'teal', icon: 'house' })
   const trip = server.addList(family, w('Urlaub', 'Holiday'), { color: 'pink', icon: 'plane', view: 'columns' })
 
-  const club = server.addSpace(w('Sportverein', 'Sports club'), alex, { color: 'red', icon: 'sport' })
+  const club = server.addSpace(w('Sportverein', 'Sports club'), alex, { color: 'red', icon: 'dumbbell' })
   server.join(club, robin, 'member')
   const games = server.addList(club, w('Spieltage', 'Match days'), { color: 'red', icon: 'trophy' })
 

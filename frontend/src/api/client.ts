@@ -74,6 +74,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
 export function moduleFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers)
   headers.set('X-Nextasks-Client', tabId())
+  headers.set('X-Nex-Symbols', 'lucide')
   return fetch(path, { credentials: 'same-origin', ...init, headers })
 }
 
@@ -83,7 +84,7 @@ async function once<T>(path: string, options: Options): Promise<T> {
     if (Array.isArray(value)) for (const item of value) url.searchParams.append(key, item)
     else if (value !== undefined) url.searchParams.set(key, String(value))
   }
-  const headers: Record<string, string> = { ...options.headers, Accept: 'application/json', 'X-Nextasks-Client': tabId() }
+  const headers: Record<string, string> = { ...options.headers, Accept: 'application/json', 'X-Nextasks-Client': tabId(), 'X-Nex-Symbols': 'lucide' }
   let body: BodyInit | undefined
   if (options.raw) body = options.raw
   else if (options.body !== undefined) {
@@ -114,6 +115,7 @@ export function upload<T>(path: string, query: Record<string, string | number>, 
     const request = new XMLHttpRequest()
     request.open('POST', url.pathname + url.search)
     request.setRequestHeader('X-Nextasks-Client', tabId())
+    request.setRequestHeader('X-Nex-Symbols', 'lucide')
     request.setRequestHeader('Accept', 'application/json')
     request.upload.onprogress = (event) => {
       if (event.lengthComputable && onProgress) onProgress(event.loaded / event.total)

@@ -5,6 +5,12 @@
 
 export const APP_BASE = '/api/app/1'
 
+/**
+ * The web speaks the symbols' lucide names (ui 1.6.0). Without this header the server answers `/api/app/1` in the short
+ * names of before 0.12.0, for the iPhone apps that still know only those.
+ */
+export const SYMBOLS_HEADER = { 'X-Nex-Symbols': 'lucide' } as const
+
 export class AppError extends Error {
   constructor(
     public readonly status: number,
@@ -50,10 +56,10 @@ export function httpTransport(fetcher: Fetch = (input, init) => fetch(input, ini
   return {
     json: (method, path, body, signal) =>
       call(method, path, {
-        headers: { Accept: 'application/json', 'X-Nextasks-Client': 'web', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+        headers: { Accept: 'application/json', 'X-Nextasks-Client': 'web', ...SYMBOLS_HEADER, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
         body: body !== undefined ? JSON.stringify(body) : undefined,
         signal,
       }),
-    upload: (path, form) => call('POST', path, { headers: { Accept: 'application/json', 'X-Nextasks-Client': 'web' }, body: form }),
+    upload: (path, form) => call('POST', path, { headers: { Accept: 'application/json', 'X-Nextasks-Client': 'web', ...SYMBOLS_HEADER }, body: form }),
   }
 }

@@ -29,6 +29,7 @@ from .middleware import (
     ForwardedProtoMiddleware,
     GuardMiddleware,
     RequestContextMiddleware,
+    SymbolNamesMiddleware,
     unhandled_error,
     v1_error,
 )
@@ -229,6 +230,9 @@ app = FastAPI(
     openapi_url="/api/openapi.json" if get_settings().api_docs else None,
     redoc_url=None,
 )
+# Innermost: the symbols' short names of the iPhone app and the programs of before (0.12.0) are translated next to
+# the routes.
+app.add_middleware(SymbolNamesMiddleware)
 # Added last, runs first: the request id and headers wrap everything, the guard sits inside it.
 app.add_middleware(GuardMiddleware)
 # Around the guard: its refusals under /api/v1 take the form of the API for programs too.

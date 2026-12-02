@@ -129,10 +129,20 @@ def init_db() -> None:
     from .services import teilen_store
 
     teilen_store.migrate_levels(engine)
+    # 0.12.0, ui 1.6.0: the stored symbols become lucide names, once, with a backup before.
+    from .services import symbols
+
+    symbols.migrate(engine, backup=_backup_before_symbols)
     # The record of completions, filled once from what is done already (``services/completions.py``).
     from .services import completions
 
     completions.fill_once()
+
+
+def _backup_before_symbols() -> None:
+    from .services import backups
+
+    backups.create(kind=backups.UPDATE, note="before renaming symbols")
 
 
 def _sql_literal(value: Any) -> str:

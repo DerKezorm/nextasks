@@ -85,7 +85,7 @@ export const DEFAULTS: Record<Kind, Data> = {
   attachment: {},
   list_pref: { show_completed: false, notify_changes: false },
   space_pref: { hidden: false },
-  filter: { name: '', color: 'blue', icon: 'filter', position: '', rules: {}, hidden: false },
+  filter: { name: '', color: 'blue', icon: 'funnel', position: '', rules: {}, hidden: false },
   tile_pref: { hidden: false },
   comment: { reminder_id: null, author_id: null, text: '', mentions: [], attachment_id: null, created_at: '', edited_at: null, removed_at: null },
 }

@@ -63,7 +63,7 @@ describe('titles as the server compares them', () => {
 function shop() {
   const w = smallWorld()
   const { server, family, robin } = w
-  const groceries = server.addList(family, 'Groceries', { color: 'green', icon: 'cart' })
+  const groceries = server.addList(family, 'Groceries', { color: 'green', icon: 'shopping-cart' })
   const chilled = server.addSection(groceries, 'Chilled', 'a0')
   const fruit = server.addSection(groceries, 'Fruit and veg', 'a1')
   server.addReminder(groceries, 'Bananas', { section_id: fruit })
@@ -140,7 +140,7 @@ describe('templates, copies and all open again', () => {
     expect(page.querySelector<HTMLInputElement>('input[maxlength="80"]')!.value).toBe('Packing list')
     await click(button(page, 'Create list'))
     const list = [...server.rows.values()].find((r) => r.kind === 'list' && r.data.name === 'Packing list')!
-    expect(list.data.icon).toBe('suitcase')
+    expect(list.data.icon).toBe('luggage')
     const sections = [...server.rows.values()].filter((r) => r.kind === 'section' && r.data.list_id === list.id).sort((a, b) => String(a.data.position).localeCompare(String(b.data.position)))
     expect(sections.map((s) => s.data.name)).toEqual(['Clothes', 'Bathroom', 'Tech', 'Papers'])
     expect(reminders(server, 'Toothbrush')[0].data.section_id).toBe(sections[1].id)

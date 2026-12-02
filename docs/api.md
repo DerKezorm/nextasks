@@ -55,13 +55,14 @@ family, plus `"fields"` inside `detail` for `422 invalid_input`.
 ```json
 { "name": "robin", "display_name": "Robin", "level": "write", "time_zone": "Europe/Berlin",
   "spaces": [{"id": "…", "name": "Familie"}], "version": "0.1.0",
-  "features": ["tasks", "dashboard", "external_ref", "members", "stats", "rotation", "comments"] }
+  "features": ["tasks", "dashboard", "external_ref", "members", "stats", "rotation", "comments", "lucide_symbols"] }
 ```
 
 `features` names what this server's `/api/v1` offers; a program asks for a feature before it uses it. `members`: the
 server has `GET /api/v1/spaces/{id}/members`. `stats`: the server has `GET /api/v1/stats/summary`. `rotation`: tasks
 read and take `rotation` (taking turns, see below). `comments`: the server has `GET` and `POST
-/api/v1/tasks/{id}/comments`.
+/api/v1/tasks/{id}/comments`. `lucide_symbols` (since 0.12.0): `icon` is a lucide name for a program that sends the
+header `X-Nex-Symbols: lucide` (see "Symbols" below).
 
 `expires_at` (since the connections with other nex apps): when the API key runs out, `null` for never (and for the
 token of a connection).
@@ -91,6 +92,14 @@ Optional `?space_id=`. `{"lists": [{"id", "space_id", "space_name", "name", "col
 `open`: open top-level tasks outside the bin. `hidden`: its space is hidden by the account, as in `/spaces`.
 `color`: one of `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `indigo`, `purple`, `pink`, `brown`, `gray`, or an
 own colour as `#rrggbb` (lower case).
+
+### Symbols
+
+`icon` of a space or a list names its symbol. Since 0.12.0 nextasks stores the **lucide name** of the shared catalogue
+of the nex apps (`shopping-cart`, `book-open`, `chef-hat`; 260 symbols, the same in every nex app). A program that sends
+`X-Nex-Symbols: lucide` reads these names. Without the header the answers keep the short names of before 0.12.0
+(`cart`, `open` for the open book, `phone` for the smartphone), so a program written before reads what it always read;
+a name new since then (`chef-hat`) comes as it is. A name a program does not know is best drawn as `list`.
 
 ## Tasks
 

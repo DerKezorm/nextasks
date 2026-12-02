@@ -36,7 +36,7 @@ export interface Template {
 export const TEMPLATES: Record<Exclude<TemplateKind, 'empty'>, Template> = {
   shopping: {
     color: 'green',
-    icon: 'cart',
+    icon: 'shopping-cart',
     sections: [
       { key: 'produce', items: [] },
       { key: 'chilled', items: [] },
@@ -47,7 +47,7 @@ export const TEMPLATES: Record<Exclude<TemplateKind, 'empty'>, Template> = {
   },
   packing: {
     color: 'pink',
-    icon: 'suitcase',
+    icon: 'luggage',
     sections: [
       { key: 'clothes', items: ['shirts', 'trousers', 'underwear', 'socks', 'pyjamas', 'jacket'] },
       { key: 'bathroom', items: ['toothbrush', 'toothpaste', 'shampoo', 'deodorant', 'sunCream'] },
@@ -57,7 +57,7 @@ export const TEMPLATES: Record<Exclude<TemplateKind, 'empty'>, Template> = {
   },
   cleaning: {
     color: 'teal',
-    icon: 'cleaning',
+    icon: 'spray-can',
     sections: [
       { key: 'kitchen', items: ['wipeSurfaces', 'cleanHob', 'emptyBins'], weekday: 0 },
       { key: 'bathroom', items: ['cleanSink', 'cleanShower', 'changeTowels'], weekday: 2 },

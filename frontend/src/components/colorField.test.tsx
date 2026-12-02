@@ -3,8 +3,7 @@
 import { act } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { contrast, readableColor } from '../lib/color'
-import { colorOf } from '../lib/look'
+import { colorOf, contrast, readableColor } from '../lib/color'
 import { smallWorld } from '../test/fakeServer'
 import { button, click, mount, press, settle, type, unmount } from '../test/harness'
 
@@ -65,7 +64,7 @@ describe('own colours', () => {
     const hex = dialog.querySelector<HTMLInputElement>('[data-testid="color-hex"]')!
     await type(hex, '#12')
     await press(hex, 'Enter')
-    expect(dialog.querySelector('[role="alert"]')?.textContent).toBe('Enter the colour as #rrggbb, for example #1e3a8a.')
+    expect(dialog.querySelector('[role="alert"]')?.textContent).toBe('Enter the colour as #rrggbb: # and six characters from 0–9 and a–f.')
     expect(dialog.querySelector('[data-color="orange"]')?.getAttribute('aria-checked')).toBe('true')
   })
 

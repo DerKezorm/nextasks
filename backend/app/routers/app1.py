@@ -70,6 +70,7 @@ from ..services import (
     records,
     settings_service,
     spaces,
+    symbols,
     sync,
     totp,
     webpush,
@@ -297,8 +298,10 @@ def features(db: Any) -> list[str]:
     # the server with pictures, the levels ``edit``/``manage``; ``invites`` stays while the app of before uses it.
     # ``immich``: "Aus Immich" under ``/api/app/1/immich`` (the shared module immich, ``routers/immich.py``): the
     # dialog and taking a photo or video into a task the way of ``/files``; connecting only in the browser.
+    # ``lucide_symbols``: symbols are lucide names for an app that sends ``X-Nex-Symbols: lucide`` (0.12.0, ui 1.6.0);
+    # one that does not keeps the short names of ``symbole.json`` both ways (``services/symbols.py``).
     offered = ["changes", "batch", "files", "wait", "invites", "space_prefs", "filters", "devices", "own_colors",
-               "rotation", "comments", "shares", "immich"]
+               "rotation", "comments", "shares", "immich", symbols.FEATURE]
     if push.relay_url():
         offered.append("push")
     if webpush.ready(db):

@@ -51,7 +51,9 @@ logger = logging.getLogger("nextasks.api")
 router = APIRouter(prefix="/api/v1", tags=["api v1"])
 
 #: What this server's ``/api/v1`` offers; a program asks for a word before it uses it.
-FEATURES = ["tasks", "dashboard", "external_ref", "members", "stats", "rotation", "comments"]
+#: ``lucide_symbols``: the ``icon`` of spaces and lists is a lucide name for a caller that sends
+#: ``X-Nex-Symbols: lucide`` (0.12.0); one that does not keeps the short names of before (``services/symbols.py``).
+FEATURES = ["tasks", "dashboard", "external_ref", "members", "stats", "rotation", "comments", "lucide_symbols"]
 MAX_IDS = 200
 DEFAULT_LIMIT = 100
 MAX_LIMIT = 500

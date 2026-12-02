@@ -9,7 +9,7 @@ import { RefreshCw } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { colorOf } from '../lib/look'
+import { colorOf } from '../lib/color'
 import {
   count as fmt,
   gridOf,

@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom'
 
 import { createList, createSpace, moveList } from '../lib/actions'
 import { localDay } from '../lib/due'
-import { colorOf, iconFor } from '../lib/look'
+import { colorChoices, colorOf, recentColorsKey } from '../lib/color'
 import { useSomedayLists } from '../lib/someday'
 import { copyList, fillList, TEMPLATE_KINDS, TEMPLATES, type TemplateKind } from '../lib/templates'
 import { keyAtEnd } from '../sync/position'
@@ -18,13 +18,20 @@ import { Dialog } from './Dialog'
 import { Mark } from './Mark'
 import { askTrashList, askTrashSpace } from './Menus'
 import { useShell } from './Shell'
-import { ColorField, SymbolPicker } from './SymbolPicker'
+import { useAuth } from '../state/auth'
+import { ColorField, SymbolPicker, symbolOf } from '../vendor/nexui'
 
-/** Colour and symbol, as nexnotes' `LookFields`: the colours in a grid, the symbols with their search. */
+/**
+ * Colour and symbol from the kit (ui 1.6.0), as nexnotes' `LookFields`: nextasks' eleven colours and the own ones used
+ * last on this device for this account (where they always were, `nextasks.colors.own.<account>`), the symbols with
+ * their search. A thing always has a colour here, so there is no "No colour".
+ */
 export function LookPicker({ color, icon, onColor, onIcon }: { color: string; icon: string; onColor: (c: string) => void; onIcon: (i: string) => void }) {
+  const { t } = useTranslation()
+  const account = useAuth().me?.id ?? 0
   return (
     <>
-      <ColorField value={color} onChange={onColor} />
+      <ColorField value={color} onChange={onColor} colors={colorChoices((name) => t(`look.colors.${name}`))} recentKey={recentColorsKey(account)} />
       <SymbolPicker value={icon} onChange={onIcon} color={colorOf(color)} />
     </>
   )
@@ -53,7 +60,7 @@ export function SpaceDialog({ spaceId, onClose }: { spaceId: string | null; onCl
   const space = spaceId ? view.space(spaceId) : undefined
   const [name, setName] = useState(space?.name ?? '')
   const [color, setColor] = useState(space?.color ?? 'blue')
-  const [icon, setIcon] = useState(space?.icon ?? 'people')
+  const [icon, setIcon] = useState(space?.icon ?? 'users')
   const shell = useShell()
   const valid = textLength(name.trim()) >= 1 && textLength(name.trim()) <= 80
   const submit = (event: FormEvent) => {
@@ -221,7 +228,7 @@ function TemplateChoice({ value, onChange }: { value: TemplateKind; onChange: (k
               className={'flex min-h-[64px] flex-col items-start gap-1 rounded-[10px] border px-2.5 py-2 text-left ' + (on ? 'border-accent-500 bg-accent-wash' : 'border-ink-700 hover:bg-ink-800')}
             >
               <span className="flex items-center gap-1.5 font-semibold text-mist-100">
-                {look && createElement(iconFor(look.icon), { className: 'h-4 w-4 shrink-0', strokeWidth: 1.9, style: { color: colorOf(look.color) }, 'aria-hidden': true })}
+                {look && createElement(symbolOf(look.icon).Icon, { className: 'h-4 w-4 shrink-0', strokeWidth: 1.9, style: { color: colorOf(look.color) }, 'aria-hidden': true })}
                 {t(`templates.kinds.${kind}`)}
               </span>
               <span className="text-[11.5px] leading-snug text-mist-500">{t(`templates.hints.${kind}`)}</span>

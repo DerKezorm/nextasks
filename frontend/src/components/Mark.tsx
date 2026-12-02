@@ -1,22 +1,13 @@
 /**
  * The look of a list, a space or an own filter, as nexnotes shows a folder (`FolderMark`): its symbol in its colour,
- * without a tile behind it. In the head of a page the symbol stands on a tile tinted with the colour (nexnotes'
- * `ListHead`).
+ * without a tile behind it, drawn by the kit's `SymbolMark` (ui 1.6.0: a stored lucide name, an unknown one shows
+ * `list`). In the head of a page the symbol stands on a tile tinted with the colour (nexnotes' `ListHead`).
  */
-import { createElement } from 'react'
+import { colorOf } from '../lib/color'
+import { SymbolMark } from '../vendor/nexui'
 
-import { colorOf, iconFor } from '../lib/look'
-
-export function Mark({ color, icon, size = 14, label }: { color: string; icon: string; size?: number; label?: string }) {
-  return createElement(iconFor(icon), {
-    className: 'shrink-0',
-    style: { width: size, height: size, color: colorOf(color) },
-    strokeWidth: 2,
-    role: label ? 'img' : undefined,
-    'aria-label': label,
-    'aria-hidden': label ? undefined : true,
-    'data-mark': icon,
-  } as Parameters<typeof createElement>[1])
+export function Mark({ color, icon, size = 14, label, fallback }: { color: string; icon: string; size?: number; label?: string; fallback?: string }) {
+  return <SymbolMark name={icon} color={colorOf(color)} size={size} label={label} fallback={fallback} />
 }
 
 /** The symbol on a tile tinted with its colour: the head of a list or a filter. */
@@ -36,12 +27,7 @@ export function Plaque({ color, icon, size = 22 }: { color: string; icon: string
   const inner = Math.round(size * 0.6)
   return (
     <span className="grid shrink-0 place-items-center" style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), background: colorOf(color) }} data-plaque>
-      {createElement(iconFor(icon), {
-        style: { width: inner, height: inner, color: '#ffffff' },
-        strokeWidth: 2.2,
-        'aria-hidden': true,
-        'data-mark': icon,
-      } as Parameters<typeof createElement>[1])}
+      <SymbolMark name={icon} color="#ffffff" size={inner} />
     </span>
   )
 }

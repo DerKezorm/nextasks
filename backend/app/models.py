@@ -663,7 +663,7 @@ class SavedFilter(Base):
     account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(80))
     color: Mapped[str] = mapped_column(String(16), default="blue")
-    icon: Mapped[str] = mapped_column(String(64), default="filter")
+    icon: Mapped[str] = mapped_column(String(64), default="funnel")
     position: Mapped[str] = mapped_column(String(200))
     rules: Mapped[Any] = mapped_column(JSON, default=dict)
     hidden: Mapped[bool] = mapped_column(Boolean, default=False)

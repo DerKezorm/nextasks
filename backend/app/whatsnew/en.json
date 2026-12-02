@@ -1,4 +1,23 @@
 {
+  "0.12.0": {
+    "lead": "You now pick symbol and colour as in nexnotes, from the same 260 symbols.",
+    "sections": [
+      {
+        "title": "Symbol and colour",
+        "where": "List or space › … › Name, colour, symbol",
+        "body": "The symbol picker is the one of every nex app: all symbols in 18 groups without a search, and a search by German and English words, also without accents (“cafe” finds the café). New among them is the chef’s hat. The colour field shows the eleven colours of nextasks and your own colours used last; you take an own one from the colour picker or type it as #rrggbb. With the keyboard the arrows move through the grid, and Enter in the search takes the only match."
+      },
+      {
+        "title": "For programs and apps",
+        "where": "Server › Connections › Interfaces",
+        "body": "Symbols are now named as in lucide, such as shopping-cart instead of cart. At its first start nextasks renames the stored symbols once and makes a backup before. /api/v1 and the app interface speak the new names when a program sends X-Nex-Symbols: lucide (the word lucide_symbols in features); without it everything stays with the old names, also for today’s iPhone app."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "A new filter carries the funnel from the start."
+    ]
+  },
   "0.11.0": {
     "lead": "Photos and videos from your Immich now go straight onto a task, without downloading them first.",
     "sections": [

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { forgetPrefs, prefKey, setPref } from '../lib/devicePref'
 import { localDay } from '../lib/due'
-import { colorOf } from '../lib/look'
+import { colorOf } from '../lib/color'
 import { isAlone, isShared, isSharedList } from '../lib/shared'
 import { addDays } from '../sync/repeat'
 import type { Member, Space } from '../sync/types'
@@ -69,7 +69,7 @@ describe('the sidebar', () => {
     const entry = page.querySelector(`aside [data-testid="list-Home"]`)!
     const plaque = entry.querySelector<HTMLElement>('[data-plaque]')!
     expect(plaque.style.background).toBe(hexToRgb(colorOf(server.data('list', home)!.color as string)))
-    expect(plaque.querySelector<SVGElement>('svg[data-mark]')!.style.color).toBe('rgb(255, 255, 255)')
+    expect(plaque.querySelector<SVGElement>('svg[data-symbol]')!.style.color).toBe('rgb(255, 255, 255)')
     expect(entry.querySelector('[data-testid="late-count"]')?.textContent).toContain('1')
     expect(page.querySelector('[data-testid="tile-count-today-late"]')?.textContent).toContain('1')
     expect(page.querySelector('[data-testid="tile-count-today"]')?.textContent).toBe('1')

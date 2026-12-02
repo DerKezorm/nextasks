@@ -4,7 +4,7 @@ import { act } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { localDay } from '../lib/due'
-import { colorOf } from '../lib/look'
+import { colorOf } from '../lib/color'
 import { addDays } from '../sync/repeat'
 import { TILE_IDS } from '../sync/tiles'
 import { FakeServer, smallWorld } from '../test/fakeServer'
@@ -120,7 +120,7 @@ describe('the own look (docs "Aussehen")', () => {
     const { server, home } = world()
     const page = await mount(server, `/lists/${home}`)
     const head = page.querySelector('main header')!
-    expect(head.querySelector('[data-mark-tile] svg[data-mark]')).not.toBeNull()
+    expect(head.querySelector('[data-mark-tile] svg[data-symbol]')).not.toBeNull()
     expect(head.querySelector('[data-plaque]')).toBeNull()
     expect((head.querySelector('h1') as HTMLElement).style.color).toBe('')
     expect(page.querySelector('aside [data-testid="new-reminder"]')?.textContent).toBe('New task')
@@ -1110,7 +1110,7 @@ describe('own filters and the sidebar overview (filter, tile_pref)', () => {
     await click(button(dialog, 'Create filter'))
     await settle()
     const made = ownFilter(server, robin, 'Done at home today')!
-    expect(made.data).toMatchObject({ color: 'blue', icon: 'filter', hidden: false, rules: { state: 'completed', done: ['today'], lists: [home] } })
+    expect(made.data).toMatchObject({ color: 'blue', icon: 'funnel', hidden: false, rules: { state: 'completed', done: ['today'], lists: [home] } })
     expect(where.path).toBe(`/filters/${made.id}`)
     expect(titles(page)).toEqual(['Done already'])
     expect(filterRow(page, 'Done at home today')).not.toBeNull()

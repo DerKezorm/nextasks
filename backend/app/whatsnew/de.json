@@ -1,4 +1,23 @@
 {
+  "0.12.0": {
+    "lead": "Symbol und Farbe wählst du jetzt wie in nexnotes, aus denselben 260 Symbolen.",
+    "sections": [
+      {
+        "title": "Symbol und Farbe",
+        "where": "Liste oder Bereich › … › Name, Farbe, Symbol",
+        "body": "Die Symbolwahl ist die aller nex-Apps: ohne Suche alle Symbole in 18 Gruppen, mit Suche nach deutschen und englischen Wörtern, auch ohne Umlaute („kuhl“ findet den Kühlschrank). Neu dabei ist die Kochmütze. Das Farbfeld zeigt die elf Farben von nextasks und deine zuletzt benutzten eigenen Farben; eine eigene nimmst du aus dem Farbwähler oder tippst sie als #rrggbb. Mit der Tastatur gehen die Pfeile durch das Raster, Enter in der Suche nimmt den einzigen Treffer."
+      },
+      {
+        "title": "Für Programme und Apps",
+        "where": "Server › Verbindungen › Schnittstellen",
+        "body": "Symbole heißen jetzt wie in lucide, etwa shopping-cart statt cart. Beim ersten Start benennt nextasks die gespeicherten Symbole einmal um und legt vorher eine Sicherung an. /api/v1 und die Schnittstelle der App sprechen die neuen Namen, wenn ein Programm X-Nex-Symbols: lucide mitschickt (das Wort lucide_symbols in features); ohne bleibt alles bei den alten Namen, auch für die iPhone-App von heute."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Ein neuer Filter trägt ab Werk den Trichter."
+    ]
+  },
   "0.11.0": {
     "lead": "Fotos und Videos aus deinem Immich hängst du jetzt direkt an eine Aufgabe, ohne sie erst herunterzuladen.",
     "sections": [

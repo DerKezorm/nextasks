@@ -583,10 +583,10 @@ describe('own filters and hidden collections (filter, tile_pref, contract 0.5)',
     await laptop.start()
     await phone.start()
     const id = uuid4()
-    laptop.put('filter', id, { name: 'Shopping done', color: 'green', icon: 'cart', position: 'a0', rules: { state: 'completed', done: ['today'], lists: [home] } })
+    laptop.put('filter', id, { name: 'Shopping done', color: 'green', icon: 'shopping-cart', position: 'a0', rules: { state: 'completed', done: ['today'], lists: [home] } })
     await quiet(laptop, phone)
     expect(server.rows.get(`filter:${robin}:${id}`)?.data).toMatchObject({ name: 'Shopping done', hidden: false, rules: { state: 'completed', done: ['today'], lists: [home] } })
-    expect(phone.view().filters.map((f) => [f.name, f.color, f.icon])).toEqual([['Shopping done', 'green', 'cart']])
+    expect(phone.view().filters.map((f) => [f.name, f.color, f.icon])).toEqual([['Shopping done', 'green', 'shopping-cart']])
 
     // The conditions are one field: the later object wins whole.
     phone.put('filter', id, { rules: { flagged: true } })

@@ -15,7 +15,7 @@ import { useFocusOffered } from '../lib/focus'
 import { showNotice } from '../lib/notice'
 import { assignable } from '../lib/shared'
 import { parkReminder, SOMEDAY_ICON } from '../lib/someday'
-import { colorOf, iconFor } from '../lib/look'
+import { colorOf } from '../lib/color'
 import { useEngine, useView } from '../state/sync'
 import { addDays } from '../sync/repeat'
 import { AppError } from '../sync/transport'
@@ -26,6 +26,7 @@ import { useContextMenu, type MenuItems } from './ContextMenu'
 import { personName } from './People'
 import { useShell } from './Shell'
 import { useShareTexts } from '../vendor/nexteilen/teilen'
+import { symbolOf } from '../vendor/nexui'
 
 type T = (key: string, values?: Record<string, unknown>) => string
 
@@ -97,10 +98,10 @@ export function useTaskMenu(reminder: Reminder) {
           ...view.listsOf(s.id).map((l) => {
             const sections = reminder.parent_id ? [] : view.sectionsOf(l.id)
             const here = l.id === reminder.list_id
-            if (!sections.length) return { label: l.name, icon: iconFor(l.icon), color: colorOf(l.color), disabled: here && !reminder.section_id, run: () => move({ list_id: l.id, section_id: null, parent_id: null }) }
+            if (!sections.length) return { label: l.name, icon: symbolOf(l.icon).Icon, color: colorOf(l.color), disabled: here && !reminder.section_id, run: () => move({ list_id: l.id, section_id: null, parent_id: null }) }
             return {
               label: l.name,
-              icon: iconFor(l.icon),
+              icon: symbolOf(l.icon).Icon,
               color: colorOf(l.color),
               items: [{ label: t('list.noSection'), checked: here && !reminder.section_id, run: () => move({ list_id: l.id, section_id: null, parent_id: null }) }, ...sections.map((sec) => ({ label: sec.name, checked: here && reminder.section_id === sec.id, run: () => move({ list_id: l.id, section_id: sec.id, parent_id: null }) }))],
             }
@@ -152,7 +153,7 @@ export function useListMenu(list: List) {
       { label: t(list.view === 'list' ? 'list.asColumns' : 'list.asList'), icon: list.view === 'list' ? Columns3 : ListIcon, run: () => engine.put('list', list.id, { view: list.view === 'list' ? 'columns' : 'list' }) },
       { label: t('list.showDone'), icon: Eye, checked: pref.show_completed, run: () => setPref(engine, list.id, { show_completed: !pref.show_completed }) },
       space && !space.private && { label: t('list.notifyOn'), icon: Bell, checked: pref.notify_changes, run: () => setPref(engine, list.id, { notify_changes: !pref.notify_changes }) },
-      others.length > 0 && { label: t('menu.moveToSpace'), icon: FolderInput, items: others.map((s) => ({ label: s.name, icon: iconFor(s.icon), color: colorOf(s.color), run: () => moveList(engine, view, list.id, s.id, view.listsOf(s.id).length) })) },
+      others.length > 0 && { label: t('menu.moveToSpace'), icon: FolderInput, items: others.map((s) => ({ label: s.name, icon: symbolOf(s.icon).Icon, color: colorOf(s.color), run: () => moveList(engine, view, list.id, s.id, view.listsOf(s.id).length) })) },
       'line',
       { label: t('list.delete'), icon: Trash2, danger: true, run: () => shell.ask(askTrashList(list, t, () => {
         engine.trash('list', list.id)
