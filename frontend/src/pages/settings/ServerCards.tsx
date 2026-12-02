@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { api, ApiError, tabId, type AddressQuestion } from '../../api/client'
-import { ENGLISH, own } from '../../i18n'
+import { englishTemplate, own } from '../../i18n'
 import { errorText } from '../../lib/errors'
 import { LanguagesCard as ModuleLanguagesCard } from '../../vendor/nexsprachen/LanguagesCard'
 import { Button, Card, CheckboxRow, Field, Notice } from '../../vendor/nexui'
@@ -175,5 +175,14 @@ const languagesFetch = (path: string, init: RequestInit): Promise<Response> =>
  * the operator's own as chips, the template from nextasks' English texts, the language code with "Upload language".
  * After a change the menus ask the server again. */
 export function LanguagesCard() {
-  return <ModuleLanguagesCard app="nextasks" base="/api/locales" template={ENGLISH} fetcher={languagesFetch} onChange={own.forget} />
+  // The template carries the words of every module (sprachen 1.1.0), loaded with the card, not with every start.
+  const [template, setTemplate] = useState<Record<string, unknown> | undefined>(undefined)
+  useEffect(() => {
+    let live = true
+    void englishTemplate().then((made) => live && setTemplate(made))
+    return () => {
+      live = false
+    }
+  }, [])
+  return <ModuleLanguagesCard app="nextasks" base="/api/locales" template={template} fetcher={languagesFetch} onChange={own.forget} />
 }

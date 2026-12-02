@@ -19,6 +19,7 @@ import { initReactI18next } from 'react-i18next'
 
 import { kontenVariables } from '../vendor/nexkonten/konten'
 import { ownLanguages } from '../vendor/nexsprachen/languages'
+import { languageForModules, withModules } from '../vendor/nexsprachen/sprachen'
 import kontenDe from '../vendor/nexkonten/konten.de.json'
 import kontenEn from '../vendor/nexkonten/konten.en.json'
 import { postVariables } from '../vendor/nexpost/post'
@@ -92,7 +93,15 @@ i18n.use(initReactI18next).init({
 })
 document.documentElement.lang = i18n.language
 if (!(first in SHIPPED)) void changeLanguage(first, false)
-else void loadTexts(first).then(() => i18n.changeLanguage(first))
+else void loadTexts(first).then(() => speakNow(first))
+
+/** The page speaks `code`: first the modules get the operator's words of it (sprachen 1.1.0, ui 1.4.0: the file's
+ * `_module` over their own tables, else their tables), then i18next; so whatever draws anew reads the new words. */
+async function speakNow(code: string): Promise<void> {
+  languageForModules(code, i18n.getResourceBundle(code, 'translation'))
+  document.documentElement.lang = code
+  await i18n.changeLanguage(code)
+}
 
 /** Switches the page to a language; false when nextasks has none by that code. */
 export async function changeLanguage(code: string, remember = true): Promise<boolean> {
@@ -104,8 +113,7 @@ export async function changeLanguage(code: string, remember = true): Promise<boo
       // Then the choice only holds until the next reload.
     }
   }
-  document.documentElement.lang = code
-  await i18n.changeLanguage(code)
+  await speakNow(code)
   return true
 }
 
@@ -119,7 +127,45 @@ export async function followBrowser(): Promise<void> {
   await changeLanguage(browserLanguage(), false)
 }
 
-/** The English texts of nextasks, for the template the card "Languages" hands out. */
+/** The English texts of nextasks, as i18next has them. */
 export const ENGLISH: Texts = en
+
+/** The English tables of every module that takes its words through `ownTexts` (ui 1.4.0, sprachen 1.1.0), by the
+ * name the module gives there. Every such module belongs here: `nexsprachen.module.test.ts` looks through `vendor/`
+ * and finds one that is missing. Loaded when needed (the card "Languages", tests), not with every start. */
+export async function moduleTables(): Promise<Record<string, unknown>> {
+  const [ui, geraete, log, mcp, post, schluessel, sicherung, sprachen, teilen, updates, verbinden] = await Promise.all([
+    import('../vendor/nexui/texts'),
+    import('../vendor/nexgeraete/geraete'),
+    import('../vendor/nexlog/log'),
+    import('../vendor/nexmcp/mcp'),
+    import('../vendor/nexpost/mailserver'),
+    import('../vendor/nexschluessel/schluessel'),
+    import('../vendor/nexsicherung/sicherung'),
+    import('../vendor/nexsprachen/sprachen'),
+    import('../vendor/nexteilen/teilen'),
+    import('../vendor/nexupdates/updates'),
+    import('../vendor/nexverbinden/verbinden'),
+  ])
+  return {
+    ui: ui.NEXUI_TEXTS.en,
+    geraete: geraete.DEVICE_TEXTS.en,
+    log: log.LOG_TEXTS.en,
+    mcp: mcp.MCP_TEXTS.en,
+    post: post.POST_TEXTS.en,
+    schluessel: schluessel.KEY_TEXTS.en,
+    sicherung: sicherung.SICHERUNG_TEXTS.en,
+    sprachen: sprachen.SPRACHEN_TEXTS.en,
+    teilen: teilen.SHARE_TEXTS.en,
+    updates: updates.UPDATES_TEXTS.en,
+    verbinden: verbinden.VERBINDEN_TEXTS.en,
+  }
+}
+
+/** The template the card "Languages" hands out: nextasks' English texts and, under `_module`, the words of every
+ * module (sprachen 1.1.0). Before, an added language left the cards of the modules English. */
+export async function englishTemplate(): Promise<Texts> {
+  return withModules(en, await moduleTables())
+}
 
 export default i18n
