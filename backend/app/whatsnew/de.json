@@ -1,4 +1,23 @@
 {
+  "0.13.0": {
+    "lead": "Jede Liste sortierst du jetzt so, wie du sie lesen willst: von Hand, nach Fälligkeit, Priorität oder Titel.",
+    "sections": [
+      {
+        "title": "Sortieren nach",
+        "where": "Liste › … › Sortieren nach",
+        "body": "Im Menü der Liste und im Rechtsklick-Menü steht „Sortieren nach“ mit Manuell, Fälligkeit, Priorität und Titel. Nach Fälligkeit kommt der frühere Tag zuerst, am selben Tag erst die Aufgaben ohne Uhrzeit, Aufgaben ohne Datum stehen am Ende. Nach Priorität steht Hoch oben, bei gleicher Priorität entscheidet die Fälligkeit. Nach Titel zählen Zahlen als Zahlen, „Rechnung 9“ kommt vor „Rechnung 10“. Die Sortierung gilt in jedem Abschnitt und in der Spaltenansicht."
+      },
+      {
+        "title": "Deine eigene Sortierung",
+        "where": "Liste › … › Sortieren nach",
+        "body": "Die Wahl gehört dir: In einer geteilten Liste sortiert jede Person für sich, und deine Wahl folgt dir auf alle deine Geräte. Ab Werk bleibt jede Liste von Hand sortiert. In einer sortierten Liste ändert Ziehen die Reihenfolge nicht, Aufgaben aus einem anderen Abschnitt oder einer anderen Liste ziehst du aber weiter hinein."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Die iPhone-App sortiert mit, sobald sie das neue Feld kennt; die App von heute übergeht es und läuft unverändert weiter."
+    ]
+  },
   "0.12.0": {
     "lead": "Symbol und Farbe wählst du jetzt wie in nexnotes, aus denselben 260 Symbolen.",
     "sections": [

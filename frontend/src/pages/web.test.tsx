@@ -725,10 +725,15 @@ describe('lists, sections and columns', () => {
   it('offers the entries of the list and space menus as menu items to a screen reader', async () => {
     const { server, home } = world()
     const page = await mount(server, `/lists/${home}`)
-    const entries = () => [...page.querySelectorAll('[role="menu"] > :not([role="separator"])')].map((item) => item.getAttribute('role'))
+    // A group ("Sort by") counts by its entries: a labelled group of radio items inside a menu.
+    const entries = () =>
+      [...page.querySelectorAll('[role="menu"] > :not([role="separator"])')]
+        .flatMap((item) => (item.getAttribute('role') === 'group' ? [...item.querySelectorAll('button')] : [item]))
+        .map((item) => item.getAttribute('role'))
     await click(button(page, 'More about the list'))
     expect(entries().length).toBeGreaterThan(3)
-    expect(entries().every((role) => role === 'menuitem' || role === 'menuitemcheckbox')).toBe(true)
+    expect(entries().every((role) => role === 'menuitem' || role === 'menuitemcheckbox' || role === 'menuitemradio')).toBe(true)
+    expect(entries().filter((role) => role === 'menuitemradio')).toHaveLength(4)
     await click(button(page, 'More about the list'))
     await click([...page.querySelectorAll('button[aria-haspopup="menu"]')].find((b) => b.getAttribute('aria-label')?.startsWith('More about “')))
     expect(entries().length).toBeGreaterThan(1)

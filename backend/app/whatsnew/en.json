@@ -1,4 +1,23 @@
 {
+  "0.13.0": {
+    "lead": "You now sort every list the way you want to read it: by hand, by due date, by priority or by title.",
+    "sections": [
+      {
+        "title": "Sort by",
+        "where": "List › … › Sort by",
+        "body": "The list’s menu and its right-click menu have “Sort by” with Manual, Due date, Priority and Title. By due date the earlier day comes first, on the same day the tasks without a time first, tasks without a date at the end. By priority High is at the top, with the same priority the due date decides. By title numbers count as numbers, “Invoice 9” comes before “Invoice 10”. The order holds in every section and in the columns view."
+      },
+      {
+        "title": "Your own order",
+        "where": "List › … › Sort by",
+        "body": "The choice is yours: in a shared list everybody sorts for themselves, and your choice follows you to all your devices. From the start every list stays sorted by hand. In a sorted list dragging does not change the order, but you still drag tasks in from another section or another list."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "The iPhone app sorts along once it knows the new field; the app of today skips it and keeps working unchanged."
+    ]
+  },
   "0.12.0": {
     "lead": "You now pick symbol and colour as in nexnotes, from the same 260 symbols.",
     "sections": [
