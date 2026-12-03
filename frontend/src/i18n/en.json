@@ -658,6 +658,13 @@
     "asList": "As list",
     "showDone": "Show completed",
     "hideDone": "Hide completed",
+    "sortBy": "Sort by",
+    "sort": {
+      "manual": "Manual",
+      "due": "Due date",
+      "priority": "Priority",
+      "title": "Title"
+    },
     "clearDone_one": "Delete completed (one)",
     "clearDone_other": "Delete completed ({{count}})",
     "cleared_one": "One completed task is in the trash.",

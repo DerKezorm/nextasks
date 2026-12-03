@@ -218,7 +218,7 @@ export function ReminderRow({ reminder, showList = false, depth = 0, onDropZone,
  * subtasks shown to those found (tiles, search). In a card the rows are parted by thin lines; on the board each task
  * with its subtasks is a card of its own.
  */
-export function ReminderGroup({ spot, items, showDone, showList = false, only, board = false, footer, head, decorate, between }: { spot: Spot | null; items: Reminder[]; showDone: boolean; showList?: boolean; only?: Set<string>; board?: boolean; footer?: ReactNode; head?: ReactNode; decorate?: (reminder: Reminder) => RowExtras | undefined; between?: (index: number) => ReactNode }) {
+export function ReminderGroup({ spot, items, showDone, sorted = false, showList = false, only, board = false, footer, head, decorate, between }: { spot: Spot | null; items: Reminder[]; showDone: boolean; sorted?: boolean; showList?: boolean; only?: Set<string>; board?: boolean; footer?: ReactNode; head?: ReactNode; decorate?: (reminder: Reminder) => RowExtras | undefined; between?: (index: number) => ReactNode }) {
   const engine = useEngine()
   const view = useView()
   const [folded, setFolded] = useState<Record<string, boolean>>({})
@@ -233,6 +233,12 @@ export function ReminderGroup({ spot, items, showDone, showList = false, only, b
       if (target.parent_id || view.childrenOf(dragged).length) return
       const into = { list_id: target.list_id, section_id: null, parent_id: target.id }
       moveReminder(engine, view, dragged, into, siblingsAt(view, into, dragged).length)
+      return
+    }
+    // A list sorted by due date, priority or title keeps its order: dropping there only moves a task in from elsewhere.
+    if (sorted && !target.parent_id) {
+      if (moving.list_id === spot!.list_id && moving.section_id === spot!.section_id && !moving.parent_id) return
+      moveReminder(engine, view, dragged, spot!, siblingsAt(view, spot!, dragged).length)
       return
     }
     const place: Spot = target.parent_id ? { list_id: target.list_id, section_id: null, parent_id: target.parent_id } : spot!

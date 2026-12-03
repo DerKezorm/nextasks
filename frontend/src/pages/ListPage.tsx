@@ -2,14 +2,14 @@
  * One list, as cards of rows in a column one reads at a glance (the tasks without section first, then a card per
  * section with its head inside) or as columns (one per section, "Without section" first when there are such), which
  * grow with the window and keep their heads at the top while they scroll. The head carries the list's plaque, the
- * switch between list and columns and the menu: edit, view, show completed, delete completed, notify on changes, new
- * section, copy the list, all open again. An empty list says so in a line and leads to the quick entry.
+ * switch between list and columns and the menu: edit, view, show completed, sort by (by hand, due date, priority,
+ * title; one's own per list), delete completed, notify on changes, new section, copy the list, all open again. An empty list says so in a line and leads to the quick entry.
  *
  * Shopping help in every list: under the line for new tasks "Often bought" with what was done often and is not open
  * now, a click adds it into the section it stood in last; a new task without a section goes there by its title.
  * With the done tasks shown, a slim bar in the list's colour says how many of all are done.
  */
-import { Bell, Check, Columns3, Copy, Eye, EyeOff, List as ListIcon, ListChecks, MoreHorizontal, Pencil, Plus, RotateCcw, Trash2, Users, type LucideIcon } from 'lucide-react'
+import { ArrowUpDown, Bell, Check, Columns3, Copy, Eye, EyeOff, List as ListIcon, ListChecks, MoreHorizontal, Pencil, Plus, RotateCcw, Trash2, Users, type LucideIcon } from 'lucide-react'
 import { createElement, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
@@ -27,13 +27,13 @@ import { QuietEmpty } from '../components/EmptyState'
 import { MarkTile } from '../components/Mark'
 import { NotFound } from '../components/NotFound'
 import { localDay } from '../lib/due'
+import { byListSort, SORTS } from '../lib/listSort'
 import { colorOf } from '../lib/color'
 import { isShared } from '../lib/shared'
 import { addSorted, placeFor, titleKey, useSuggestions, type Suggestion } from '../lib/shop'
 import { doneToReopen, reopenAll } from '../lib/templates'
 import { useEngine, useSyncState, useView } from '../state/sync'
 import { useShareTexts } from '../vendor/nexteilen/teilen'
-import { byPosition } from '../sync/position'
 import type { List, Reminder, Section } from '../sync/types'
 
 export function ListPage() {
@@ -61,7 +61,9 @@ function ListBody({ list }: { list: List }) {
   const [copying, setCopying] = useState(false)
   const showDone = pref.show_completed
   const sections = view.sectionsOf(list.id)
-  const top = view.live.filter((r) => r.list_id === list.id && !r.parent_id && (showDone || !r.completed_at)).sort(byPosition)
+  const sort = pref.sort ?? 'manual'
+  const sorted = sort !== 'manual'
+  const top = view.live.filter((r) => r.list_id === list.id && !r.parent_id && (showDone || !r.completed_at)).sort(byListSort(sort))
   const loose = top.filter((r) => !r.section_id)
   const doneCount = view.live.filter((r) => r.list_id === list.id && r.completed_at).length
   const open = view.live.filter((r) => r.list_id === list.id && !r.completed_at).length
@@ -106,6 +108,18 @@ function ListBody({ list }: { list: List }) {
                   {symbol(showDone ? EyeOff : Eye)} {t(showDone ? 'list.hideDone' : 'list.showDone')}
                 </button>
                 <div className="nt-menu-line" role="separator" />
+                <div role="group" aria-label={t('list.sortBy')}>
+                  <p aria-hidden className="flex items-center gap-2 px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-[0.06em] text-mist-600 uppercase">
+                    <ArrowUpDown className="h-3.5 w-3.5" aria-hidden /> {t('list.sortBy')}
+                  </p>
+                  {SORTS.map((choice) => (
+                    <button key={choice} type="button" className="nt-menu-item" role="menuitemradio" aria-checked={sort === choice} data-testid={`list-sort-${choice}`} onClick={() => (close(), sort !== choice && setPref(engine, list.id, { sort: choice }))}>
+                      <span className="min-w-0 flex-1">{t(`list.sort.${choice}`)}</span>
+                      <Check className={'h-4 w-4 shrink-0 text-accent-400 ' + (sort === choice ? '' : 'invisible')} aria-hidden />
+                    </button>
+                  ))}
+                </div>
+                <div className="nt-menu-line" role="separator" />
                 <button type="button" className="nt-menu-item" role="menuitem" onClick={() => (close(), setCopying(true))} data-testid="copy-list-item">
                   {symbol(Copy)} {t('templates.copy.menu')}
                 </button>
@@ -149,7 +163,7 @@ function ListBody({ list }: { list: List }) {
                 <Often list={list} suggestions={shop.often} help={shop.help} />
               </div>
             )}
-            <Columns list={list} sections={sections} top={top} loose={loose} showDone={showDone} shop={shop.help} />
+            <Columns list={list} sections={sections} top={top} loose={loose} showDone={showDone} sorted={sorted} shop={shop.help} />
           </>
         ) : (
           <div className="nt-read space-y-4">
@@ -160,6 +174,7 @@ function ListBody({ list }: { list: List }) {
               <ReminderGroup
                 spot={{ list_id: list.id, section_id: null, parent_id: null }}
                 items={loose}
+                sorted={sorted}
                 showDone={showDone}
                 footer={
                   <>
@@ -170,7 +185,7 @@ function ListBody({ list }: { list: List }) {
               />
             </div>
             {sections.map((section, index) => (
-              <SectionBlock key={section.id} section={section} index={index} items={top.filter((r) => r.section_id === section.id)} showDone={showDone} />
+              <SectionBlock key={section.id} section={section} index={index} items={top.filter((r) => r.section_id === section.id)} showDone={showDone} sorted={sorted} />
             ))}
           </div>
         )}
@@ -333,17 +348,17 @@ function SectionHeader({ section, index, count, board = false }: { section: Sect
   )
 }
 
-function SectionBlock({ section, index, items, showDone }: { section: Section; index: number; items: Reminder[]; showDone: boolean }) {
+function SectionBlock({ section, index, items, showDone, sorted }: { section: Section; index: number; items: Reminder[]; showDone: boolean; sorted: boolean }) {
   const { t } = useTranslation()
   const spot: Spot = { list_id: section.list_id, section_id: section.id, parent_id: null }
   return (
     <section aria-label={section.name}>
-      <ReminderGroup spot={spot} items={items} showDone={showDone} head={<SectionHeader section={section} index={index} count={items.filter((r) => !r.completed_at).length} />} footer={<QuickEntry spot={spot} register={false} label={t('reminder.new')} />} />
+      <ReminderGroup spot={spot} items={items} showDone={showDone} sorted={sorted} head={<SectionHeader section={section} index={index} count={items.filter((r) => !r.completed_at).length} />} footer={<QuickEntry spot={spot} register={false} label={t('reminder.new')} />} />
     </section>
   )
 }
 
-function Columns({ list, sections, top, loose, showDone, shop }: { list: List; sections: Section[]; top: Reminder[]; loose: Reminder[]; showDone: boolean; shop: ShopHelp }) {
+function Columns({ list, sections, top, loose, showDone, sorted, shop }: { list: List; sections: Section[]; top: Reminder[]; loose: Reminder[]; showDone: boolean; sorted: boolean; shop: ShopHelp }) {
   const { t } = useTranslation()
   const columns: { section: Section | null; items: Reminder[] }[] = [...(loose.length ? [{ section: null, items: loose }] : []), ...sections.map((s) => ({ section: s, items: top.filter((r) => r.section_id === s.id) }))]
   if (!columns.length) columns.push({ section: null, items: [] })
@@ -365,7 +380,7 @@ function Columns({ list, sections, top, loose, showDone, shop }: { list: List; s
               )}
             </div>
             <div className="mt-1.5 flex flex-1 flex-col">
-              <ReminderGroup spot={spot} items={items} showDone={showDone} board footer={<QuickEntry spot={spot} register={index === 0} label={t('reminder.new')} shop={section ? undefined : shop} />} />
+              <ReminderGroup spot={spot} items={items} showDone={showDone} sorted={sorted} board footer={<QuickEntry spot={spot} register={index === 0} label={t('reminder.new')} shop={section ? undefined : shop} />} />
 
             </div>
           </section>

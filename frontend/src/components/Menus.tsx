@@ -2,7 +2,7 @@
  * What the context menu offers on a task, a list, a space and an own filter: the actions the web has elsewhere already (the "…"
  * menus, the detail, the dialogs), nothing the server could not do. A member sees no manager's entries.
  */
-import { Bell, Bookmark, CalendarDays, Check, ChevronsUp, Columns3, Eye, EyeOff, FolderInput, FolderPlus, Link2, List as ListIcon, ListPlus, ListTree, LogOut, PanelRightOpen, Pencil, RotateCcw, SquareArrowOutUpRight, Star, Trash2, Users } from 'lucide-react'
+import { ArrowUpDown, Bell, Bookmark, CalendarDays, Check, ChevronsUp, Columns3, Eye, EyeOff, FolderInput, FolderPlus, Link2, List as ListIcon, ListPlus, ListTree, LogOut, PanelRightOpen, Pencil, RotateCcw, SquareArrowOutUpRight, Star, Trash2, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 
@@ -10,6 +10,7 @@ import { ApiError } from '../api/client'
 import { deleteFilter, dueChange, moveList, moveReminder, setFilterHidden, setPref, setSpaceHidden, siblingsAt, trashReminder } from '../lib/actions'
 import { copyText } from '../lib/copy'
 import { localDay } from '../lib/due'
+import { SORTS } from '../lib/listSort'
 import { errorText } from '../lib/errors'
 import { useFocusOffered } from '../lib/focus'
 import { showNotice } from '../lib/notice'
@@ -152,6 +153,7 @@ export function useListMenu(list: List) {
       'line',
       { label: t(list.view === 'list' ? 'list.asColumns' : 'list.asList'), icon: list.view === 'list' ? Columns3 : ListIcon, run: () => engine.put('list', list.id, { view: list.view === 'list' ? 'columns' : 'list' }) },
       { label: t('list.showDone'), icon: Eye, checked: pref.show_completed, run: () => setPref(engine, list.id, { show_completed: !pref.show_completed }) },
+      { label: t('list.sortBy'), icon: ArrowUpDown, items: SORTS.map((choice) => ({ label: t(`list.sort.${choice}`), checked: (pref.sort ?? 'manual') === choice, run: () => setPref(engine, list.id, { sort: choice }) })) },
       space && !space.private && { label: t('list.notifyOn'), icon: Bell, checked: pref.notify_changes, run: () => setPref(engine, list.id, { notify_changes: !pref.notify_changes }) },
       others.length > 0 && { label: t('menu.moveToSpace'), icon: FolderInput, items: others.map((s) => ({ label: s.name, icon: symbolOf(s.icon).Icon, color: colorOf(s.color), run: () => moveList(engine, view, list.id, s.id, view.listsOf(s.id).length) })) },
       'line',

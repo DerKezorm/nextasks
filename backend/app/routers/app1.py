@@ -300,8 +300,9 @@ def features(db: Any) -> list[str]:
     # dialog and taking a photo or video into a task the way of ``/files``; connecting only in the browser.
     # ``lucide_symbols``: symbols are lucide names for an app that sends ``X-Nex-Symbols: lucide`` (0.12.0, ui 1.6.0);
     # one that does not keeps the short names of ``symbole.json`` both ways (``services/symbols.py``).
+    # ``list_sort``: a ``list_pref`` takes the field ``sort`` (contract 0.11): how this person sorts the list.
     offered = ["changes", "batch", "files", "wait", "invites", "space_prefs", "filters", "devices", "own_colors",
-               "rotation", "comments", "shares", "immich", symbols.FEATURE]
+               "rotation", "comments", "shares", "immich", symbols.FEATURE, "list_sort"]
     if push.relay_url():
         offered.append("push")
     if webpush.ready(db):

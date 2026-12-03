@@ -137,7 +137,7 @@ export class FakeServer {
     strip_location: true,
     update_check: false,
   }
-  features = ['changes', 'batch', 'files', 'wait', 'invites', 'webpush', 'space_prefs', 'filters', 'comments']
+  features = ['changes', 'batch', 'files', 'wait', 'invites', 'webpush', 'space_prefs', 'filters', 'comments', 'list_sort']
   limits = { attachment_bytes: 50 * 1024 * 1024 }
   /** The account's Immich (the shared module immich, `/api/immich`): its state and what the timeline holds; a code in
    * `refuse` answers "take" of that asset with nextasks' refusal. null: the server has no Immich (404, as an older one). */
@@ -409,6 +409,7 @@ export class FakeServer {
     }
     if ((kind === 'filter' || kind === 'tile_pref' || kind === 'space_pref' || kind === 'list_pref') && 'hidden' in fields && typeof fields.hidden !== 'boolean') bad.push('hidden')
     if (kind === 'list' && 'view' in fields && !['list', 'columns'].includes(fields.view as string)) bad.push('view')
+    if (kind === 'list_pref' && 'sort' in fields && !['manual', 'due', 'priority', 'title'].includes(fields.sort as string)) bad.push('sort')
     if (kind === 'reminder') {
       text('title', 1, 500)
       text('notes', 0, 20_000)

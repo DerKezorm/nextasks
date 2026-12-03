@@ -658,6 +658,13 @@
     "asList": "Als Liste",
     "showDone": "Erledigte zeigen",
     "hideDone": "Erledigte ausblenden",
+    "sortBy": "Sortieren nach",
+    "sort": {
+      "manual": "Manuell",
+      "due": "Fälligkeit",
+      "priority": "Priorität",
+      "title": "Titel"
+    },
     "clearDone_one": "Erledigte löschen (eine)",
     "clearDone_other": "Erledigte löschen ({{count}})",
     "cleared_one": "Eine erledigte Aufgabe liegt im Papierkorb.",

@@ -635,6 +635,8 @@ class ListPref(Base):
     space_id: Mapped[str] = mapped_column(ID, index=True)
     show_completed: Mapped[bool] = mapped_column(Boolean, default=False)
     notify_changes: Mapped[bool] = mapped_column(Boolean, default=False)
+    #: How the list is sorted for this person (contract 0.11): ``manual``, ``due``, ``priority`` or ``title``.
+    sort: Mapped[str] = mapped_column(String(16), default="manual")
     clock: Mapped[Any] = mapped_column(JSON, default=dict)
     cursor: Mapped[int] = mapped_column(Integer, default=0, index=True)
 

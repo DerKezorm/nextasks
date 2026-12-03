@@ -139,10 +139,15 @@ export interface Comment {
   removed_at: string | null
 }
 
+/** How one person sorts a list (contract 0.11); ``manual`` is the order by hand. */
+export type ListSort = 'manual' | 'due' | 'priority' | 'title'
+
 export interface ListPref {
   id: string
   show_completed: boolean
   notify_changes: boolean
+  /** Missing from a server before 0.13.0: then by hand. */
+  sort?: ListSort
 }
 
 /** One person's own setting for a space (contract 0.3): hidden in the sidebar, the collections and the search. */

@@ -244,7 +244,7 @@ export function buildView(records: Iterable<Rec>, people: Map<number, Person>, m
     commentsOf: (id) => (comments.get(id) ?? []).sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.id < b.id ? -1 : 1)),
     commentCount: (id) => (comments.get(id) ?? []).filter((c) => !c.removed_at).length,
     membersOf: (spaceId) => members.get(spaceId) ?? [],
-    pref: (listId) => prefs.get(listId) ?? { id: listId, show_completed: false, notify_changes: false },
+    pref: (listId) => prefs.get(listId) ?? { id: listId, show_completed: false, notify_changes: false, sort: 'manual' },
     privateSpace,
     firstPrivateList,
     defaultList: defaultSpace ? (listsBySpace.get(defaultSpace.id) ?? [])[0] : undefined,

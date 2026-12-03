@@ -5,7 +5,7 @@
 import type { SyncEngine } from '../sync/engine'
 import { byPosition, keyAtEnd, keyAtStart, keysBetween, placeAt } from '../sync/position'
 import { DONE_WORDS, DUE_WORDS, TILE_IDS, type Rules, type Tile } from '../sync/tiles'
-import type { Data, FilterRules, Reminder } from '../sync/types'
+import type { Data, FilterRules, ListSort, Reminder } from '../sync/types'
 import { uuid4 } from '../sync/uuid'
 import type { View } from '../sync/view'
 import { showNotice } from './notice'
@@ -123,7 +123,7 @@ export function trashReminder(engine: SyncEngine, reminder: Pick<Reminder, 'id' 
   showNotice({ text: say(reminder.title), undo: () => engine.trash('reminder', reminder.id, true) })
 }
 
-export function setPref(engine: SyncEngine, listId: string, change: { show_completed?: boolean; notify_changes?: boolean }): void {
+export function setPref(engine: SyncEngine, listId: string, change: { show_completed?: boolean; notify_changes?: boolean; sort?: ListSort }): void {
   engine.put('list_pref', listId, change)
 }
 

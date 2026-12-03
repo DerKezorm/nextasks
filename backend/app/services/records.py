@@ -29,6 +29,8 @@ TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 COLORS = ("red", "orange", "yellow", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray")
 VIEWS = ("list", "columns")
+#: How one person sorts a list (``list_pref.sort``, contract 0.11).
+SORTS = ("manual", "due", "priority", "title")
 URL_SCHEMES = ("http", "https", "mailto")
 #: Unicode ``White_Space``: none of these may stand in a tag.
 WHITE_SPACE = frozenset(
@@ -81,7 +83,7 @@ CLOCKED: dict[str, tuple[str, ...]] = {
         "repeat_from", "location", "flagged", "priority", "tags", "assignees", "completed_at", "completed_by",
         "deleted_at", "rotation",
     ),
-    "list_pref": ("show_completed", "notify_changes"),
+    "list_pref": ("show_completed", "notify_changes", "sort"),
     "space_pref": ("hidden",),
     # ``rules`` is one field with one clock: the later object wins whole, conditions are never merged one by one.
     "filter": ("name", "color", "icon", "position", "rules", "hidden"),
@@ -114,7 +116,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "repeat": None, "repeat_from": "due", "location": None, "flagged": False, "priority": 0, "tags": [],
         "assignees": [], "completed_at": None, "completed_by": None, "deleted_at": None, "rotation": [],
     },
-    "list_pref": {"show_completed": False, "notify_changes": False},
+    "list_pref": {"show_completed": False, "notify_changes": False, "sort": "manual"},
     "space_pref": {"hidden": False},
     "filter": {"color": "blue", "icon": "funnel", "rules": {}, "hidden": False},
     "tile_pref": {"hidden": False},
@@ -351,6 +353,12 @@ def _repeat_from(value: Any) -> str:
     return str(value)
 
 
+def _sort(value: Any) -> str:
+    if value not in SORTS:
+        raise ValueError
+    return str(value)
+
+
 def _view(value: Any) -> str:
     if value not in VIEWS:
         raise ValueError
@@ -387,7 +395,7 @@ CHECKS: dict[str, dict[str, Any]] = {
         "completed_at": stamp_or_none, "completed_by": lambda v: v, "deleted_at": stamp_or_none,
         "created_at": stamp, "rotation": rotation.clean,
     },
-    "list_pref": {"show_completed": _bool, "notify_changes": _bool},
+    "list_pref": {"show_completed": _bool, "notify_changes": _bool, "sort": _sort},
     "space_pref": {"hidden": _bool},
     "filter": {
         "name": lambda v: text(v, 1, 80), "color": _color, "icon": _icon, "position": _position, "rules": _rules,
@@ -529,7 +537,8 @@ def data_of(kind: str, row: Any, *, role: str | None = None, own_member: bool = 
         return {"id": row.id, "reminder_id": row.reminder_id, "name": row.name, "mime": row.mime, "size": row.size,
                 "hash": row.hash, "created_by": row.created_by, "created_at": row.created_at}
     if kind == "list_pref":
-        return {"id": row.list_id, "show_completed": row.show_completed, "notify_changes": row.notify_changes}
+        return {"id": row.list_id, "show_completed": row.show_completed, "notify_changes": row.notify_changes,
+                "sort": row.sort or "manual"}
     if kind == "space_pref":
         return {"id": row.space_id, "hidden": row.hidden}
     if kind == "filter":

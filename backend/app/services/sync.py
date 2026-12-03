@@ -325,7 +325,8 @@ def _create(db: Session, caller: Caller, kind: str, item_id: str, incoming: reco
     elif kind == "list_pref":
         target = _target_list(db, caller, item_id)
         row = ListPref(account_id=caller.id, list_id=target.id, space_id=target.space_id,
-                       show_completed=data["show_completed"], notify_changes=data["notify_changes"], clock=clocks)
+                       show_completed=data["show_completed"], notify_changes=data["notify_changes"], sort=data["sort"],
+                       clock=clocks)
         spaces.restamp(db, [row])
         db.add(row)
     elif kind == "space_pref":
