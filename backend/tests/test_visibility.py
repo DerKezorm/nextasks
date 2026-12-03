@@ -161,7 +161,7 @@ def test_list_settings_are_ones_own_and_nobody_elses() -> None:
     assert put(anna, "list_pref", list_id, {"notify_changes": True})["ok"]
     assert put(ben, "list_pref", list_id, {"show_completed": True})["ok"]
     assert state(anna)[("list_pref", list_id)]["data"] == {"id": list_id, "show_completed": False,
-                                                           "notify_changes": True}
+                                                           "notify_changes": True, "sort": "manual"}
     assert state(ben)[("list_pref", list_id)]["data"]["notify_changes"] is False
     unknown = put(anna, "list_pref", new_id(), {"show_completed": True})
     assert unknown["code"] == "parent_missing"
