@@ -9,7 +9,8 @@
  * The sign-in providers follow the shared sign-in blueprint (part 04): below the password form the line "or" and a
  * button per active provider in the order of the operator's list; with the password sign-in off only the buttons, and
  * small at the bottom "Sign in as the operator with a password". The code step comes after a provider too, when that
- * provider is not trusted with the second factor (`?step=code`, the server parked the sign-in).
+ * provider is not trusted with the second factor (`?step=code`, the server parked the sign-in), with "Use a passkey"
+ * (`&passkey=1`) and the passkey alone (`&code=0`) as after the password.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -240,9 +241,10 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(STAY_SIGNED_IN_DEFAULT)
   const [step, setStep] = useState<'password' | 'code'>(params.get('step') === 'code' ? 'code' : 'password')
-  const [passkeyStep, setPasskeyStep] = useState(false)
+  // After a provider the server says in the address what the password step says in its answer (`passkey=1`, `code=0`).
+  const [passkeyStep, setPasskeyStep] = useState(params.get('step') === 'code' && params.get('passkey') === '1' && passkeysSupported())
   /** False when a passkey is the only second step (no authenticator: there is no code to ask). */
-  const [codeAsked, setCodeAsked] = useState(true)
+  const [codeAsked, setCodeAsked] = useState(!(params.get('step') === 'code' && params.get('code') === '0'))
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<Trouble>(params.get('error') ? { code: params.get('error')! } : null)

@@ -668,3 +668,60 @@ def test_a_sign_in_at_a_trusted_provider_is_not_locked(client: TestClient, opera
     untrusted = TestClient(app, base_url="http://testserver", headers={"X-Nextasks-Client": "tab-untrust0"})
     untrusted.cookies.set(SESSION_COOKIE, untrusted_token)
     assert untrusted.get("/api/auth/me").json()["second_factor_setup_required"] is True
+
+
+def link_to_provider(account_id: int, slug: str, *, trusted: bool) -> None:
+    """Links the account to a provider entry ``slug`` (made if new) that is trusted with the second factor or not."""
+    from app.models import OidcLink, OidcProvider
+
+    with SessionLocal() as db:
+        entry = db.scalar(select(OidcProvider).where(OidcProvider.slug == slug))
+        if entry is None:
+            entry = OidcProvider(slug=slug, label=slug, issuer=f"https://{slug}.example.com", client_id="nextasks",
+                                 trusts_second_factor=trusted)
+            db.add(entry)
+            db.flush()
+        db.add(OidcLink(provider_id=entry.id, subject=f"{slug}-{account_id}", account_id=account_id,
+                        issuer=entry.issuer))
+        db.commit()
+
+
+def device_owes_factor(account_id: int) -> bool:
+    """What a paired iPhone of the account hears (``Holder.factor_owed``: ``second_factor_required``)."""
+    from app.services import devices
+
+    with SessionLocal() as db:
+        holder = devices.GeraeteStore(db).holder(account_id)
+        assert holder is not None
+        return holder.factor_owed
+
+
+def test_an_account_through_trusted_providers_only_keeps_its_devices_and_keys(
+        client: TestClient, operator: Account) -> None:
+    """konten 1.4.0 (c12b621, ``trusted_providers_only``): an account without a password linked only to providers
+    the operator trusts with the second factor keeps its paired devices and keys (they have no sign-in to tell), and
+    ``me`` says ``none``; one more provider that is not trusted, and it owes its passkey as before."""
+    other, other_id = provider_account()
+    token = api_token_of(other_id)
+    link_to_provider(other_id, "trusted-a", trusted=True)
+    link_to_provider(other_id, "trusted-b", trusted=True)
+    require_factor_for_everybody(client)
+    me = other.get("/api/auth/me").json()
+    assert me["second_factor_setup_required"] is False and me["factor_state"] == "none"
+    assert me["keys_wait_for_second_factor"] is False
+    assert token_works(token)
+    assert device_owes_factor(other_id) is False
+
+    link_to_provider(other_id, "untrusted", trusted=False)
+    me = other.get("/api/auth/me").json()
+    assert me["second_factor_setup_required"] is True and me["factor_state"] == "required"
+    assert not token_works(token)
+    assert device_owes_factor(other_id) is True
+
+
+def test_an_account_without_any_provider_link_is_not_spared_as_trusted(client: TestClient, operator: Account) -> None:
+    """No link at all is not "trusted providers only": the account without a password owes its passkey."""
+    other, other_id = provider_account()
+    require_factor_for_everybody(client)
+    assert device_owes_factor(other_id) is True
+    assert other.get("/api/auth/me").json()["factor_state"] == "required"

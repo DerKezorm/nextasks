@@ -21,7 +21,7 @@ from app.config import get_settings
 from app.db import SessionLocal
 from app.main import app
 from app.middleware import ForwardedProtoMiddleware, forwarded_proto
-from app.models import Account, OidcProvider
+from app.models import Account, OidcLink, OidcProvider
 from app.routers.auth import PENDING_COOKIE
 from app.security import SESSION_COOKIE, start_session
 from app.services import settings_service, totp
@@ -322,3 +322,108 @@ def _must_set_up(browser: TestClient) -> bool:
     required = me.json()["second_factor_setup_required"]
     assert required is (blocked.status_code == 403), (required, blocked.status_code)
     return bool(required)
+
+
+# --- After the provider, the passkey as after the password (konten 1.4.0) ---------------------------------------------
+
+LOCAL_PAGE = "http://localhost:5510"
+
+
+def _passkey_of(browser: TestClient, password: str = "") -> Any:
+    """Adds a passkey in software to the signed-in account of ``browser``; returns the device that holds it."""
+    from .nexkonten.webauthn_device import Device
+
+    here = {"Origin": LOCAL_PAGE}
+    begun = browser.post("/api/auth/passkeys/begin", json={"password": password}, headers=here)
+    assert begun.status_code == 200, begun.text
+    device = Device(LOCAL_PAGE, "localhost")
+    done = browser.post("/api/auth/passkeys/finish", headers=here, json={
+        "token": begun.json()["token"], "credential": device.create(begun.json()["options"]), "name": "Phone"})
+    assert done.status_code == 200, done.text
+    return device
+
+
+def _passkey_sign_in(browser: TestClient, device: Any) -> Any:
+    here = {"Origin": LOCAL_PAGE}
+    begun = browser.post("/api/auth/passkey/begin", headers=here)
+    assert begun.status_code == 200, begun.text
+    return browser.post("/api/auth/passkey/finish", headers=here, json={
+        "token": begun.json()["token"], "credential": device.get(begun.json()["options"])})
+
+
+def _https_browser() -> TestClient:
+    """A browser without a session at an https address: with a public https address entered the provider's cookies
+    are ``Secure`` and come back only there."""
+    return TestClient(app, base_url="https://testserver", follow_redirects=False,
+                      headers={"X-Nextasks-Client": "tab-https0000"})
+
+
+def _require_with_passkeys_possible(*, trusted: bool) -> None:
+    with SessionLocal() as db:
+        settings_service.save(db, {"two_factor_required": True, "public_url": "https://tasks.example.com"})
+        for entry in db.query(OidcProvider).all():
+            entry.trusts_second_factor = trusted
+        db.commit()
+
+
+def _provider_only_with_passkey(client: TestClient, provider: FakeProvider) -> Any:
+    """An account made at the provider (no password) with a passkey added in its first, trusted sign-in."""
+    oidc_helpers.configure(client, provider)
+    first = oidc_helpers.fresh_browser()
+    assert location(sign_in_via_oidc(first, provider, sub="pk-1", preferred_username="paula")) == "/"
+    return _passkey_of(first)
+
+
+def test_after_a_provider_that_is_not_trusted_an_account_without_a_password_waits_for_its_passkey(
+        client: TestClient, operator: Account, provider: FakeProvider) -> None:
+    device = _provider_only_with_passkey(client, provider)
+    _require_with_passkeys_possible(trusted=False)
+    browser = _https_browser()
+    assert location(sign_in_via_oidc(browser, provider, sub="pk-1")) == "/login?step=code&passkey=1"
+    assert browser.get("/api/auth/me").status_code == 401, "nothing opens before the passkey"
+    done = _passkey_sign_in(browser, device)
+    assert done.status_code == 200, done.text
+    assert _who(browser) == "paula"
+    # Without a recovery code left the passkey is the only way on (``code=0``), as after the password.
+    with SessionLocal() as db:
+        db.query(Account).filter_by(name="paula").one().totp_recovery = ""
+        db.commit()
+    again = _https_browser()
+    assert location(sign_in_via_oidc(again, provider, sub="pk-1")) == "/login?step=code&passkey=1&code=0"
+
+
+def test_after_a_trusted_provider_the_same_account_gets_in_at_once(
+        client: TestClient, operator: Account, provider: FakeProvider) -> None:
+    """Also where the account is linked to a provider that is not trusted as well (so that its devices and keys are not
+    spared): the sign-in at the trusted one goes straight on."""
+    _provider_only_with_passkey(client, provider)
+    other = oidc_helpers.add_provider(client, provider, slug="other", label="Other")
+    _require_with_passkeys_possible(trusted=True)
+    with SessionLocal() as db:
+        db.get(OidcProvider, other["id"]).trusts_second_factor = False
+        paula = db.query(Account).filter_by(name="paula").one()
+        db.add(OidcLink(provider_id=other["id"], subject="pk-other", account_id=paula.id, issuer="test"))
+        db.commit()
+    browser = _https_browser()
+    assert location(sign_in_via_oidc(browser, provider, sub="pk-1")) == "/"
+    assert _who(browser) == "paula"
+    assert browser.get("/api/auth/me").json()["second_factor_setup_required"] is False
+
+
+def test_after_a_provider_that_is_not_trusted_a_password_account_with_only_a_passkey_waits_too(
+        client: TestClient, operator: Account, provider: FakeProvider) -> None:
+    oidc_helpers.configure(client, provider, auto_create=False)
+    make_account("anna")
+    _link(client, "anna", provider, "anna-sub")
+    with new_client(_row("anna")) as member:
+        device = _passkey_of(member, PASSWORD)
+    _require_with_passkeys_possible(trusted=False)
+    with SessionLocal() as db:
+        # Members sign in at the provider only: the passkey still finishes a sign-in parked after it.
+        settings_service.save(db, {"password_login": False})
+    browser = _https_browser()
+    assert location(sign_in_via_oidc(browser, provider, sub="anna-sub")).startswith("/login?step=code&passkey=1")
+    assert browser.get("/api/auth/me").status_code == 401
+    done = _passkey_sign_in(browser, device)
+    assert done.status_code == 200, done.text
+    assert _who(browser) == "anna"

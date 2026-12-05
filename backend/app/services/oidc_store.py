@@ -269,7 +269,9 @@ class SqlStore:
             # Blocked: no way in, as with a password (its reminders stay where they are).
             blocked=row.shut,
             has_password=row.sign_in == SIGN_IN_PASSWORD and bool(row.password_hash),
-            has_second_factor=bool(row.totp_secret_enc),
+            # A passkey counts too (konten 1.4.0): the return from a provider that is not trusted waits, and the
+            # callback asks what ``common.next_step`` answers (the code, or the passkey, as after the password).
+            has_second_factor=bool(row.totp_secret_enc) or bool(KontenStore(self.db).passkeys_of(row.id)),
         )
 
     def clean_name(self, raw: str) -> str:

@@ -323,12 +323,16 @@ async def _returned(slug: str, request: Request) -> RedirectResponse:
         row = s.db.get(AccountRow, signed.account_id)
         assert row is not None
         logs.set_actor(row.name)
-        if signed.second_factor_due:
+        step = _step_after(s.db, row, trusted=arrival.provider.trusts_second_factor) if signed.second_factor_due \
+            else nexkonten.NEXT_SESSION
+        if step in (nexkonten.NEXT_SECOND_FACTOR, nexkonten.NEXT_PASSKEY):
             # The provider is not trusted with the second factor and the account has one here: the same waiting
-            # sign-in as after the password, the code step of the sign-in page finishes it.
-            response = _redirect(flow.arrived(arrival, CODE_STEP), request)
-            response.set_cookie(PENDING_COOKIE, totp.start_pending(row.id), max_age=totp.PENDING_SECONDS,
-                                httponly=True, samesite="lax", secure=secure_cookie(request), path="/api/auth")
+            # sign-in as after the password (``common.next_step``, konten 1.4.0), the code step of the sign-in page
+            # finishes it, with a passkey where that is the account's factor.
+            response = _redirect(flow.arrived(arrival, _waiting_step(s.db, row.id, step)), request)
+            response.set_cookie(PENDING_COOKIE, totp.start_pending(row.id, via_provider=True),
+                                max_age=totp.PENDING_SECONDS, httponly=True, samesite="lax",
+                                secure=secure_cookie(request), path="/api/auth")
             logger.info("Provider accepted, second factor waiting name=%s", row.name)
             return response
         response = _redirect(flow.arrived(arrival, landing), request)
@@ -336,6 +340,27 @@ async def _returned(slug: str, request: Request) -> RedirectResponse:
         # The module logged the sign-in with its provider already; ``sign_in`` adds nextasks's own line.
         sign_in(s.db, request, response, row, by_provider=arrival.provider.trusts_second_factor, tell=True)
         return response
+
+
+def _step_after(db: Any, row: AccountRow, *, trusted: bool) -> str:
+    """What comes after the provider, decided as after the password (``common.next_step`` with ``provider_checked``
+    of the provider's entry): the code, the passkey, setting a factor up (the required page) or the session."""
+    store = KontenStore(db)
+    konto = store.get_account(row.id)
+    assert konto is not None
+    return nexkonten.common.next_step(store, konto, provider_checked=trusted)
+
+
+def _waiting_step(db: Any, account_id: int, step: str) -> str:
+    """The code step of the sign-in page with what the password step answers in its body: ``passkey=1`` where the
+    account has a passkey ("Use a passkey"), ``code=0`` where the passkey is the only way on (no recovery code left)."""
+    store = KontenStore(db)
+    target = CODE_STEP
+    if store.passkeys_of(account_id):
+        target += "&passkey=1"
+    if step == nexkonten.NEXT_PASSKEY and not store.recovery_hashes(account_id):
+        target += "&code=0"
+    return target
 
 
 @router.get("/callback", summary="The return from the provider of the entry oidc (the address before the list)")
