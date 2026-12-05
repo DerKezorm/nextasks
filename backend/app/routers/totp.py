@@ -17,6 +17,8 @@ from ..deps import (
     DbSession,
     OperatorAccount,
     confirm_operator,
+    confirmed_without_password,
+    has_password,
     reauth_failed,
     reauth_guard,
     reauth_succeeded,
@@ -66,6 +68,13 @@ def _check_password(request: Request, db: DbSession, row: AccountRow, password: 
     reauth_succeeded(request, db, row)
 
 
+def _app_needs_a_password(row: AccountRow) -> None:
+    """An account without a password of its own (only at its provider) sets up no authenticator app here: its provider
+    keeps the second factor (konten 1.4.0, the same in every app). One it has from before it may still turn off."""
+    if not has_password(row):
+        raise error("oidc_account", "This account signs in through OIDC.", 409)
+
+
 def _clear_pending_cookie(response: Response) -> None:
     response.delete_cookie(PENDING_COOKIE, path="/api/auth")
 
@@ -81,8 +90,7 @@ def _enrolment(enrolment: factor.Enrolment, name: str) -> dict[str, Any]:
 
 @router.post("/auth/totp/begin", summary="Start enrolling an authenticator app; the seed is shown once")
 def begin(account: Account, db: DbSession) -> dict[str, Any]:
-    if account.sign_in != SIGN_IN_PASSWORD:
-        raise error("oidc_account", "This account signs in through OIDC.", 409)
+    _app_needs_a_password(account)
     if account.totp_secret_enc:
         raise error("totp_enabled", "The second factor is on already. Turn it off first.", 409)
     # The shared module keeps the waiting seed sealed in the database (since 0.3.3): a restart between the QR code
@@ -103,6 +111,7 @@ def waiting_setup(account: Account, db: DbSession) -> dict[str, Any]:
 @router.post("/auth/totp/confirm", summary="Finish enrolling: a code from the app and the password")
 def confirm(payload: ConfirmIn, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
     row = _row(db, account)
+    _app_needs_a_password(row)
     if row.totp_secret_enc:
         raise error("totp_enabled", "The second factor is on already. Turn it off first.", 409)
     store = KontenStore(db)
@@ -132,14 +141,14 @@ def confirm(payload: ConfirmIn, request: Request, account: Account, db: DbSessio
 @router.post("/auth/totp/disable", summary="Turn the second factor off; needs the password")
 def disable(payload: PasswordIn, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
     """Through the shared module only (``factor.disable_totp``, konten 0.3.5): the password counts at its brake, a
-    required factor stays (``factor_required``), a setup that waits ends too."""
+    required factor stays (``factor_required``), a setup that waits ends too. An account without a password that has
+    an app from before turns it off after a fresh sign-in at its provider (the page sends no password)."""
     row = _row(db, account)
     if not row.totp_secret_enc:
         raise error("totp_not_enabled", "The second factor is not on.", 409)
-    if row.sign_in != SIGN_IN_PASSWORD:
-        raise error("oidc_account", "This account signs in through OIDC.", 409)
+    fresh = confirmed_without_password(request, db, row)
     try:
-        factor.disable_totp(KontenStore(db), row.id, password=payload.password)
+        factor.disable_totp(KontenStore(db), row.id, password=payload.password, actor_confirmed=fresh)
     except nexkonten.AccountError as exc:
         db.rollback()
         raise fail(exc) from exc
@@ -153,16 +162,21 @@ def disable(payload: PasswordIn, request: Request, account: Account, db: DbSessi
 
 @router.post("/auth/totp/recovery", summary="New recovery codes; the old ones stop working")
 def new_recovery_codes(payload: PasswordIn, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
+    """With any second factor, the app or a passkey alone (``factor.new_codes``, ``factor_missing`` without one; the
+    same in every app since konten 1.4.0): confirmed with the password, counted like a sign-in, or by an account
+    without one through a fresh sign-in at its provider."""
     row = _row(db, account)
-    if not row.totp_secret_enc:
-        raise error("totp_not_enabled", "The second factor is not on.", 409)
-    _check_password(request, db, row, payload.password)
+    if has_password(row):
+        _check_password(request, db, row, payload.password)
+    else:
+        confirmed_without_password(request, db, row)
     try:
         codes = factor.new_codes(KontenStore(db), row.id, actor_confirmed=True)
     except nexkonten.AccountError as exc:
         raise fail(exc) from exc
     db.refresh(row)
-    return {"recovery_codes": codes, "account": account_view(row)}
+    logger.info("Recovery codes renewed name=%s", row.name)
+    return {"recovery_codes": codes, "account": account_view(row, db)}
 
 
 class FactorResetIn(OperatorConfirmIn):

@@ -169,8 +169,8 @@ export type Me = {
   factor_state?: string
   /** NEXTASKS_SECOND_FACTOR_OFF holds: no second factor is asked of anybody. */
   second_factor_off?: boolean
-  /** How many passkeys the account has. */
-  passkeys?: number
+  /** How many passkeys the account has (a second factor too, with recovery codes; konten 1.4.0). */
+  passkeys: number
   avatar: string | null
   version: string
   whats_new_seen: string

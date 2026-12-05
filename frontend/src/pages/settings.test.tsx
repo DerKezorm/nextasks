@@ -386,6 +386,15 @@ describe('the box Passkeys', () => {
     expect(box.querySelector('[data-testid="passkey-needs-address"]')).toBeNull()
   })
 
+  it('gives an account with a passkey alone its recovery codes and new ones (konten 1.4.0)', async () => {
+    const { server } = smallWorld()
+    server.ownFactor = { passkeys: 1, recoveryLeft: 9 }
+    const page = await mount(server, '/settings/security')
+    const box = page.querySelector('[data-testid="recovery-part"]') as HTMLElement
+    expect(box.textContent).toContain('9')
+    expect(box.querySelector('[data-testid="recovery-codes-new"]')).not.toBeNull()
+  })
+
   it('tells the operator where the public address goes, instead of a button it cannot keep (E49)', async () => {
     browserWithPasskeys()
     const { server } = smallWorld()

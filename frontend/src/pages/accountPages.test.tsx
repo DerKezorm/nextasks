@@ -2,7 +2,7 @@
 // that ends while a page is open asks to sign in again over the page ("Session expired", konten 0.3.5), and
 // "Forgot your password?" says who can help where no mail can go.
 import { act } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { SIGNED_OUT_EVENT } from '../api/client'
 import { smallWorld } from '../test/fakeServer'
@@ -10,7 +10,15 @@ import { click, mount, settle, submit, type, unmount, where } from '../test/harn
 
 afterEach(async () => {
   await unmount()
+  vi.unstubAllGlobals()
+  Reflect.deleteProperty(navigator, 'credentials')
 })
+
+/** A browser that can do passkeys (jsdom cannot). */
+function browserWithPasskeys(): void {
+  vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {})
+  Object.defineProperty(navigator, 'credentials', { value: { create: () => undefined, get: () => undefined }, configurable: true })
+}
 
 describe('a session that ends while a page is open', () => {
   it('asks to sign in again over the page, which stays where it was and goes on', async () => {
@@ -28,6 +36,36 @@ describe('a session that ends while a page is open', () => {
     expect(server.session).not.toBeNull()
     expect(where.path).toBe(`/lists/${home}`)
     expect(page.querySelector('main')).not.toBeNull()
+  })
+
+  it('asks a passkey account with recovery codes left for a code, the passkey beside it (konten 1.4.0)', async () => {
+    browserWithPasskeys()
+    const { server, home } = smallWorld()
+    await mount(server, `/lists/${home}`)
+    server.session = null
+    server.secondStep = { second_factor: true, passkey: true }
+    await act(async () => void window.dispatchEvent(new Event(SIGNED_OUT_EVENT)))
+    await settle()
+    const dialog = document.querySelector('[data-testid="session-expired"]')!
+    await type(dialog.querySelector('input[type="password"]'), 'password-123')
+    await submit(dialog.querySelector('input[type="password"]'))
+    expect(dialog.querySelector('input[autocomplete="one-time-code"]')).not.toBeNull()
+    expect([...dialog.querySelectorAll('button')].some((entry) => entry.textContent?.trim() === 'Sign in with a passkey')).toBe(true)
+  })
+
+  it('offers a passkey account without codes left only its passkey (`code: false`)', async () => {
+    browserWithPasskeys()
+    const { server, home } = smallWorld()
+    await mount(server, `/lists/${home}`)
+    server.session = null
+    server.secondStep = { second_factor: true, passkey: true, code: false }
+    await act(async () => void window.dispatchEvent(new Event(SIGNED_OUT_EVENT)))
+    await settle()
+    const dialog = document.querySelector('[data-testid="session-expired"]')!
+    await type(dialog.querySelector('input[type="password"]'), 'password-123')
+    await submit(dialog.querySelector('input[type="password"]'))
+    expect(dialog.querySelector('input[autocomplete="one-time-code"]')).toBeNull()
+    expect([...dialog.querySelectorAll('button')].some((entry) => entry.textContent?.trim() === 'Sign in with a passkey')).toBe(true)
   })
 
   it('leads to the sign-in page for somebody else', async () => {

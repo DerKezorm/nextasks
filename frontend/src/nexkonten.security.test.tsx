@@ -19,16 +19,9 @@ import french from './vendor/nexkonten/konten.fr.json'
 import german from './vendor/nexkonten/konten.de.json'
 import english from './vendor/nexkonten/konten.en.json'
 import { guessPasskeyName } from './vendor/nexkonten/webauthn'
-import type { Me } from './api/client'
-import { securityAccount } from './pages/settings/SecurityBoxes'
 
 // APP: the app's name, as its container is called.
 const APP = 'nextasks'
-
-/** APP: an own account as nextasks' ``/api/me`` gives it, for ``securityAccount``. */
-function me(over: Partial<Me> = {}): Me {
-  return { id: 1, name: 'kim', display_name: 'Kim', role: 'member', sign_in: 'password', email: '', language: 'de', two_factor: false, two_factor_recovery_left: 0, avatar: null, version: '', whats_new_seen: '', ...over } as Me
-}
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -282,20 +275,23 @@ describe('the second factor (konten 1.4.0)', () => {
     expect(changed).toHaveBeenCalledTimes(1)
   })
 
-  // APP: nextasks makes new codes only with the authenticator app (``/api/auth/totp/recovery`` answers
-  // ``totp_not_enabled`` without it), so no ``codesWithoutApp``: an account with a passkey only sees the codes of its
-  // first passkey that are left, never "New codes".
-  it('shows the codes of an account with a passkey only, and makes no new ones without the app', async () => {
-    show(<SecondFactorBoxes t={t} problem={problem} account={{ ...ACCOUNT, passkeys: 1, recoveryLeft: 0 }} calls={calls()} onChanged={() => undefined} />)
+  it('gives an account with a passkey only its codes too, and new ones', async () => {
+    show(<SecondFactorBoxes t={t} problem={problem} account={{ ...ACCOUNT, passkeys: 0, recoveryLeft: 0 }} calls={calls()} onChanged={() => undefined} />)
     await settle()
     expect(byTest('recovery-part')).toBeNull()
     act(() => root.unmount())
     root = createRoot(box)
 
-    show(<SecondFactorBoxes t={t} problem={problem} account={securityAccount(me({ passkeys: 1, two_factor_recovery_left: 9 }))} calls={calls()} onChanged={() => undefined} />)
+    const own = calls()
+    show(<SecondFactorBoxes t={t} problem={problem} account={{ ...ACCOUNT, passkeys: 1, recoveryLeft: 9 }} calls={own} onChanged={() => undefined} />)
     await settle()
     expect(byTest('recovery-part')?.textContent).toContain(t('account.recoveryLeft', { count: 9 }))
-    expect(byTest('recovery-codes-new')).toBeNull()
+    await click(byTest('recovery-codes-new'))
+    await type('own-password', 'geheim-und-lang')
+    await click([...(byTest('recovery-codes-dialog') as HTMLElement).querySelectorAll('button')].find((entry) => entry.textContent?.trim() === t('account.recoveryCodesNew')))
+    await settle()
+    expect(own.recoveryCodes).toHaveBeenCalledWith('geheim-und-lang')
+    expect(byTest('recovery-codes')?.textContent).toContain('eeeee-fffff')
   })
 
   it('keeps the last factor while the operator requires one', async () => {
@@ -312,16 +308,17 @@ describe('the second factor (konten 1.4.0)', () => {
     expect(byTest('totp-setup')).toBeNull()
   })
 
-  // APP: nextasks sets up the app only with a password (``/api/auth/totp/begin`` answers ``oidc_account``), so no
-  // ``totpWithoutPassword``: a provider's account reads that its provider keeps the second factor.
-  it('keeps the app away from an account without a password, as nextasks\' server does', async () => {
-    const account = securityAccount(me({ sign_in: 'oidc' }))
-    expect(account.totpWithoutPassword).toBeFalsy()
-    expect(account.codesWithoutApp).toBeFalsy()
-    show(<SecondFactorBoxes t={t} problem={problem} account={account} calls={calls()} onChanged={() => undefined} />)
+  it('lets an account without a password turn off an app it has from before, with a fresh sign-in', async () => {
+    const own = calls()
+    show(<SecondFactorBoxes t={t} problem={problem} account={{ ...ACCOUNT, withPassword: false, totp: true, recoveryLeft: 5 }} calls={own} onChanged={() => undefined} />)
     await settle()
-    expect(byTest('second-factor')?.textContent).toContain(t('account.factorAtProvider'))
-    expect(byTest('totp-setup')).toBeNull()
+    expect(byTest('second-factor')?.textContent).not.toContain(t('account.factorAtProvider'))
+    await click(byTest('totp-remove'))
+    const dialog = byTest('totp-remove-dialog') as HTMLElement
+    expect(dialog.textContent).toContain(t('account.confirmFresh'))
+    await click([...dialog.querySelectorAll('button')].find((entry) => entry.textContent?.trim() === t('account.totpRemove')))
+    await settle()
+    expect(own.totpDisable).toHaveBeenCalledWith('')
   })
 })
 

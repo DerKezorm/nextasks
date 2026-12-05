@@ -150,6 +150,10 @@ export class FakeServer {
   localeClients: string[] = []
   /** What `/api/auth/me` says of adding a passkey here (E49: a public https address, or the page on localhost). */
   passkeysCanAdd = true
+  /** The own passkeys and recovery codes left, as `/api/auth/me` counts them (konten 1.4.0). */
+  ownFactor = { passkeys: 0, recoveryLeft: 0 }
+  /** What the password step answers instead of signing in (`{ second_factor: true, passkey?, code? }`); null signs in. */
+  secondStep: Record<string, unknown> | null = null
   /** How long `/wait` waits without news, ms. */
   waitMs = 25_000
   /** Answers on their way. */
@@ -935,9 +939,9 @@ export class FakeServer {
       // The account's own time zone, as the real server says it (E14).
       timezone: account.timezone,
       two_factor: false,
-      two_factor_recovery_left: 0,
+      two_factor_recovery_left: this.ownFactor.recoveryLeft,
       factor_state: 'none',
-      passkeys: 0,
+      passkeys: this.ownFactor.passkeys,
       passkeys_allowed: true,
       passkeys_can_add: this.passkeysCanAdd,
       new_sign_in_mail: true,
@@ -1055,6 +1059,7 @@ export class FakeServer {
     if (path === '/api/auth/login' && method === 'POST') {
       const found = [...this.accounts.values()].find((a) => a.username === String(body.name ?? '').toLowerCase() && a.password === body.password)
       if (!found) return error(401, 'wrong_credentials')
+      if (this.secondStep) return { status: 200, body: this.secondStep }
       this.session = found.id
       return { status: 200, body: this.oldMe(found) }
     }

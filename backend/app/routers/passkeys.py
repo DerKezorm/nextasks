@@ -19,7 +19,7 @@ from ..models import Account as AccountRow
 from ..services import settings_service, totp
 from ..services.konten_store import KontenStore
 from ..vendor import nexkonten
-from ..vendor.nexkonten import passkeys
+from ..vendor.nexkonten import factor, passkeys
 from .auth import PENDING_COOKIE, account_view, fail, passkey_base, sign_in
 
 logger = logging.getLogger("nextasks.auth")
@@ -69,15 +69,30 @@ def begin_add(payload: BeginAddIn, request: Request, account: Account, db: DbSes
     return {"token": token, "options": passkeys.options_json(options)}
 
 
+def first_codes(store: KontenStore, account_id: int) -> list[str] | None:
+    """After a new second factor: recovery codes when the account has none (its first factor, or none left), shown
+    once by the page (konten 1.4.0, the same in every app). None when the old ones stay."""
+    if store.recovery_hashes(account_id):
+        return None
+    codes = factor.new_recovery_codes()
+    key = store.recovery_key()
+    store.set_recovery(account_id, [factor.stored_form(key, entry) for entry in codes])
+    store.commit()
+    return codes
+
+
 @router.post("/auth/passkeys/finish", summary="Finish adding a passkey with the browser's answer")
 def finish_add(payload: FinishIn, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
+    """The passkey as the list shows it, and ``recovery_codes`` when this brought the account its first ones."""
+    store = KontenStore(db)
     try:
-        made = passkeys.finish_register(KontenStore(db), account.id, payload.token, payload.credential,
+        made = passkeys.finish_register(store, account.id, payload.token, payload.credential,
                                         _party(request, db), name=payload.name)
     except nexkonten.AccountError as exc:
         raise fail(exc) from exc
+    codes = first_codes(store, account.id)
     logger.info("Passkey added name=%s", account.name)
-    return passkeys.view(made)
+    return {**passkeys.view(made), "recovery_codes": codes}
 
 
 @router.delete("/auth/passkeys/{uid}", summary="Remove a passkey; needs the password")
@@ -91,6 +106,11 @@ def remove(uid: str, payload: RemoveIn, request: Request, account: Account, db: 
         raise fail(exc) from exc
     if not gone:
         raise error("not_found", "Not found.", 404)
+    store = KontenStore(db)
+    if not factor.has_factor(store, row.id) and store.recovery_hashes(row.id):
+        # The last factor went: recovery codes for nothing would only be a way around a new one's first codes.
+        store.set_recovery(row.id, [])
+        store.commit()
     db.refresh(row)
     return account_view(row, db)
 

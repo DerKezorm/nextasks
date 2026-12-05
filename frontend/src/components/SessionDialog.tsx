@@ -27,6 +27,8 @@ export function SessionDialog() {
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [step, setStep] = useState<Step>('sign_in')
+  // The code step of an account with a passkey offers it beside the code (a passkey account with recovery codes left).
+  const [passkeyToo, setPasskeyToo] = useState(false)
   const [problem, setProblem] = useState<Trouble>(null)
   const [busy, setBusy] = useState(false)
 
@@ -40,6 +42,7 @@ export function SessionDialog() {
     setPassword('')
     setCode('')
     setStep('sign_in')
+    setPasskeyToo(false)
     setProblem(null)
     resume(await authApi.me())
   }
@@ -67,7 +70,9 @@ export function SessionDialog() {
       const answer = await authApi.login(me?.name || me?.email || '', password)
       if ('second_factor' in answer) {
         setPassword('')
-        // `code: false`: the passkey is the only second step (the module's `next` = `passkey`).
+        // `code: false`: the passkey is the only second step (the module's `next` = `passkey`, no recovery code left).
+        // Else the code, and "Sign in with a passkey" beside it where the account has one (konten 1.4.0).
+        setPasskeyToo(Boolean(answer.passkey))
         setStep(answer.code === false ? 'passkey' : 'second_factor')
         return
       }
@@ -82,7 +87,8 @@ export function SessionDialog() {
 
   // `password` and its button only where the account has a password and signing in with one is on.
   const withPassword = (methods?.password ?? true) && me?.sign_in !== 'oidc'
-  const parts = sessionExpiredParts(step).filter((part) => withPassword || step !== 'sign_in' || (part !== 'password' && part !== 'signInAgain'))
+  const shown = sessionExpiredParts(step).filter((part) => withPassword || step !== 'sign_in' || (part !== 'password' && part !== 'signInAgain'))
+  const parts = step === 'second_factor' && passkeyToo && !shown.includes('passkeySignIn') ? [...shown, 'passkeySignIn'] : shown
   const here = window.location.pathname + window.location.search
   return (
     <Dialog title={t('account.sessionExpired')} onClose={() => undefined} closeLabel={t('common.close')} testId="session-expired">

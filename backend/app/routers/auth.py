@@ -249,6 +249,7 @@ def passkey_count(db: Session | None, account: AccountRow) -> int:
 
 def account_view(account: AccountRow, db: Session | None = None) -> dict[str, Any]:
     """The own account as every page of 0.8.0 read it, and what the shared module adds (answers only gain fields)."""
+    keys = passkey_count(db, account)
     return {
         "id": account.id,
         "name": account.name,
@@ -284,8 +285,11 @@ def account_view(account: AccountRow, db: Session | None = None) -> dict[str, An
             nexkonten.SECOND_FACTOR_ACTIVE if account.totp_secret_enc else nexkonten.SECOND_FACTOR_NONE),
         # NEXTASKS_SECOND_FACTOR_OFF: the emergency hammer holds, no second factor is asked of anybody.
         "second_factor_off": nexkonten.factor.switched_off(),
-        "two_factor_recovery_left": len(totp.load_recovery(account.totp_recovery)) if account.totp_secret_enc else 0,
-        "passkeys": passkey_count(db, account),
+        # Every second factor has recovery codes, the app or a passkey alone (konten 1.4.0).
+        "two_factor_recovery_left": (
+            len(totp.load_recovery(account.totp_recovery)) if account.totp_secret_enc or keys else 0
+        ),
+        "passkeys": keys,
         "created_at": account.created_at.isoformat(),
         "last_seen_at": account.last_seen_at.isoformat() if account.last_seen_at else None,
         "avatar": account.avatar_at.isoformat() if account.avatar_at else None,
@@ -468,12 +472,14 @@ def login(payload: LoginIn, request: Request, response: Response, db: DbSession)
             path="/api/auth",
         )
         logger.info("Password accepted, second factor waiting name=%s", account.name)
-        # The answer of 0.8.0 stays as it was; ``code: false`` is the module's ``next`` = ``passkey``.
+        # The answer of 0.8.0 stays as it was. ``code: false``: the module's ``next`` = ``passkey`` and no recovery
+        # code left, the passkey is the only way on; with codes left the page asks for one beside the passkey
+        # (konten 1.4.0, the same in every app).
         answer: dict[str, Any] = {"second_factor": True}
         if store.passkeys_of(account.id):
             # The code step offers "Use a passkey" (only then: the answer of 0.8.0 stays as it was).
             answer["passkey"] = True
-        if step == nexkonten.NEXT_PASSKEY:
+        if step == nexkonten.NEXT_PASSKEY and not store.recovery_hashes(account.id):
             answer["code"] = False
         return answer
     konten_login.succeeded(store, account.id)
