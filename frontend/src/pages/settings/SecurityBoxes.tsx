@@ -2,25 +2,24 @@
  * "Sign-in and security": the boxes come from the shared account module (konten 1.4.0, `SecurityBoxes`, E70): the
  * second factor with its recovery codes, the passkeys, "Signed-in devices", and after a password set through a link
  * "These devices still have access". Here only what nextasks hands in: its calls (`securityCalls`), its account, its
- * error words, and loading the account again after a change. "Signed-in devices" stays nextasks' own for now (below).
+ * error words, its dates in the account's own time zone (`when`/`day`, E14/E65), and loading the account again after a
+ * change.
  */
-import { Monitor, Smartphone } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { authApi, securityCalls, type Me, type SessionEntry } from '../../api/client'
-import { AccountButton } from '../../components/AccountButton'
+import { securityCalls, type Me } from '../../api/client'
 import { problemText } from '../../lib/errors'
-import { useWhen } from '../../lib/useWhen'
+import { useDay, useWhen } from '../../lib/useWhen'
 import { useAuth } from '../../state/auth'
 import {
   PasskeysBox as ModulePasskeysBox,
   RemainingAccess as ModuleRemainingAccess,
   SecondFactorBoxes,
   SecondFactorOffNotice as ModuleSecondFactorOffNotice,
+  SessionsBox as ModuleSessionsBox,
   type SecurityAccount,
 } from '../../vendor/nexkonten/SecurityBoxes'
-import { Badge, Box, Notice as Message, Row, Rows } from '../../vendor/nexui'
 import { areaPath } from './areas'
 
 /** A success worth a sentence that is not the usual "saved" (thrown to end an action early). */
@@ -44,11 +43,13 @@ export function securityAccount(me: Me): SecurityAccount {
   }
 }
 
-/** The app's ``t`` in the form the module's boxes take. */
+/** The app's ``t`` in the form the module's boxes take, and its dates in the account's own time zone (E14, E65). */
 function useWords() {
   const { t, i18n } = useTranslation()
   const translate = useMemo(() => (key: string, values?: Record<string, unknown>) => t(key, values), [t])
-  return { t: translate, language: i18n.language }
+  const moment = useWhen()
+  const day = useDay()
+  return { t: translate, language: i18n.language, when: (iso: string) => moment(iso), day: (iso: string) => day(iso) }
 }
 
 /** The second factor (authenticator app) and the recovery codes. */
@@ -61,65 +62,27 @@ export function SecondFactor({ me }: { me: Me }) {
 /** The own passkeys: list, add (one window: name and password, then the browser), remove; adding only where the
  * operator allows passkeys. */
 export function PasskeysBox({ me }: { me: Me }) {
-  const { t, language } = useWords()
+  const { t, language, when, day } = useWords()
   const { refresh } = useAuth()
-  return <ModulePasskeysBox t={t} problem={problemText} language={language} account={securityAccount(me)} calls={securityCalls} onChanged={refresh} signInHref={areaPath('sign-in')} />
+  return <ModulePasskeysBox t={t} problem={problemText} language={language} when={when} day={day} account={securityAccount(me)} calls={securityCalls} onChanged={refresh} signInHref={areaPath('sign-in')} />
 }
 
 /**
- * "Signed-in devices" (``account.sessions``): browsers and paired devices, this browser marked, each signed out alone;
- * under them what "Sign out everywhere else" ends and what stays, and the button. Still nextasks' own, not the
- * module's ``SessionsBox``: it writes the moments in the account's own time zone (E14, E65, ``useWhen``), and the
- * module's box takes no ``when`` yet (it writes them in the browser's zone).
+ * "Signed-in devices" (``account.sessions``): the module's box, with the moments and days in the account's own time
+ * zone (E14, E65, ``useWhen``/``useDay``) and the network address the server keeps. "Sign out everywhere else" asks
+ * once more in the box itself and stays grey while this browser is the only one.
  */
 export function SessionsBox({ onEverywhere, busy = false }: { onEverywhere: () => Promise<unknown>; busy?: boolean }) {
-  const { t } = useTranslation()
-  const when = useWhen()
-  const [rows, setRows] = useState<SessionEntry[] | null>(null)
-  const [problem, setProblem] = useState<string | null>(null)
-  const load = useCallback(() => {
-    authApi.sessions().then(setRows, () => setRows([]))
-  }, [])
-  useEffect(load, [load])
-  if (rows === null) return null
-  return (
-    <Box
-      title={t('account.sessions')}
-      hint={t('account.signOutEverywhereHint')}
-      testId="sessions"
-      actions={<AccountButton name="account.signOutEverywhere" disabled={busy} testId="sign-out-everywhere" onClick={() => void onEverywhere().then(load)} />}
-    >
-      <Rows label={t('account.sessions')}>
-        {rows.map((row) => (
-          <Row
-            key={row.uid}
-            icon={row.device ? Smartphone : Monitor}
-            name={<span title={row.label}>{row.device ? `${t('account.sessionDevice')}: ${row.label}` : row.label || t('account.sessions')}</span>}
-            badge={row.current ? <Badge tone="on">{t('account.sessionThis')}</Badge> : undefined}
-            detail={row.current ? undefined : when(row.last_seen_at ?? row.created_at)}
-            action={
-              !row.current && (
-                <AccountButton
-                  name="account.sessionSignOut"
-                  onClick={() => {
-                    setProblem(null)
-                    authApi.endSession(row.uid).then(load, (error) => setProblem(problemText(error)))
-                  }}
-                />
-              )
-            }
-          />
-        ))}
-      </Rows>
-      {problem && <Message tone="danger">{problem}</Message>}
-    </Box>
-  )
+  const { t, language, when, day } = useWords()
+  return <ModuleSessionsBox t={t} problem={problemText} language={language} when={when} day={day} calls={securityCalls} onEverywhere={onEverywhere} busy={busy} />
 }
 
-/** After a password set through a link: what still has access, "Disconnect all", or put the list away. */
-export function RemainingAccess({ onDone }: { onDone: () => void }) {
+/** After a password set through a link: what still has access, "Disconnect all", or put the list away. With nothing
+ * left, the line that the operator made the link, where it was the operator's or the server's (``new_password_origin``);
+ * after the own link, nothing. */
+export function RemainingAccess({ origin, onDone }: { origin: string; onDone: () => void }) {
   const { t } = useWords()
-  return <ModuleRemainingAccess t={t} problem={problemText} calls={securityCalls} onDone={onDone} />
+  return <ModuleRemainingAccess t={t} problem={problemText} calls={securityCalls} onDone={onDone} byOperator={origin === 'operator' || origin === 'server'} />
 }
 
 /** The emergency switch is down (``NEXTASKS_SECOND_FACTOR_OFF``): said plainly, as long as the server says so. */

@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { clockIn, dayOf, momentIn } from './time'
+import { clockIn, dayIn, dayOf, momentIn } from './time'
 
 const AT = '2027-02-24T13:05:00.000Z'
 
@@ -37,5 +37,11 @@ describe('the settings write a moment', () => {
     expect(clockIn('2027-02-24T02:05:00.000Z', 'en', 'Europe/Berlin')).toBe('03:05')
     expect(dayOf('2027-02-04T10:00:00.000Z', 'de')).toBe('04.02.2027')
     expect(dayOf('2027-02-04T10:00:00.000Z', 'en')).toBe('04/02/2027')
+  })
+
+  it('writes a day in the account\'s own zone (a passkey added late in the evening, konten 1.4.0)', () => {
+    expect(dayIn('2027-02-04T23:30:00.000Z', 'de', 'Europe/Berlin')).toBe('05.02.2027')
+    expect(dayIn('2027-02-04T23:30:00.000Z', 'de', 'America/New_York')).toBe('04.02.2027')
+    expect(dayIn('soon', 'de', 'Europe/Berlin')).toBe('soon')
   })
 })

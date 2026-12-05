@@ -151,7 +151,7 @@ export function AccountTab({ part }: { part: AccountPart }) {
   return (
     <div className="space-y-6">
       <SecondFactorOffNotice on={me.second_factor_off} />
-      {me.new_password_origin && <RemainingAccess onDone={() => void refresh()} />}
+      {me.new_password_origin && <RemainingAccess origin={me.new_password_origin} onDone={() => void refresh()} />}
       <div aria-live="polite" className="space-y-2 empty:hidden">
         {problem && <Notice tone="danger">{problem}</Notice>}
         {(done || (linkedShown && linkedLabel)) && <Notice tone="ok">{done || t('me.linkedTo', { name: linkedLabel })}</Notice>}

@@ -505,6 +505,7 @@ export const securityCalls: SecurityCalls = {
   recoveryCodes: (password) => api<{ recovery_codes: string[] }>('/api/auth/totp/recovery', { method: 'POST', body: { password } }),
   passkeys: () => passkeysApi.list(),
   passkeyBegin: (password) => passkeysApi.beginAdd(password),
+  // The password went with `passkeyBegin`; nextasks' route that finishes takes none (konten 1.4.0 hands it in too).
   passkeyFinish: (step, credential, name) => passkeysApi.finishAdd(step.token ?? '', credential, name),
   passkeyRemove: (uid, password) => passkeysApi.remove(uid, password),
   sessions: () => authApi.sessions(),

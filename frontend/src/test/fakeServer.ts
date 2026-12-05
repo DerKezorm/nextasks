@@ -1186,6 +1186,11 @@ export class FakeServer {
       me.name = String(body.display_name ?? me.name)
       return { status: 200, body: this.oldMe(me) }
     }
+    if (path === '/api/auth/logout-all' && method === 'POST') {
+      // "Sign out everywhere else": the other browsers and devices go, this one stays.
+      this.otherSessions = []
+      return { status: 204 }
+    }
     if (path === '/api/auth/sessions') return { status: 200, body: [{ uid: 'this', kind: 'browser', label: 'Firefox on Linux', address: '', created_at: this.iso(), last_seen_at: this.iso(), current: true, device: false }, ...this.otherSessions] }
     if (path === '/api/auth/passkeys') return { status: 200, body: [] }
     if (path === '/api/auth/totp/setup') return { status: 200, body: { waiting: false } }

@@ -355,11 +355,26 @@ describe('the box Passkeys', () => {
   it('writes a moment in the one form of all apps, in the account\'s own time zone (E65, E14)', async () => {
     const { server, robin } = smallWorld()
     server.accounts.get(robin)!.timezone = 'Asia/Tokyo'
-    server.otherSessions = [{ uid: 'phone', kind: 'browser', label: 'Safari on iPhone', address: '', created_at: '2026-01-15T03:05:00.000Z', last_seen_at: '2026-01-15T03:05:00.000Z', current: false, device: false }]
+    server.otherSessions = [{ uid: 'phone', kind: 'browser', label: 'Safari on iPhone', address: '192.0.2.7', created_at: '2026-01-15T03:05:00.000Z', last_seen_at: '2026-01-15T03:05:00.000Z', current: false, device: false }]
     const page = await mount(server, '/settings/security')
     const box = page.querySelector('[data-testid="sessions"]')!.textContent
     expect(box).toContain('Safari on iPhone')
-    expect(box).toContain('15/01/2026, 12:05')
+    // The module's box (konten 1.4.0) with nextasks' own moment, and where it signed in from after it.
+    expect(box).toContain('15/01/2026, 12:05 · 192.0.2.7')
+  })
+
+  it('asks before "Sign out everywhere else", in the module\'s box (konten 1.4.0)', async () => {
+    const { server } = smallWorld()
+    server.otherSessions = [{ uid: 'phone', kind: 'browser', label: 'Safari on iPhone', address: '', created_at: '2026-01-15T03:05:00.000Z', last_seen_at: '2026-01-15T03:05:00.000Z', current: false, device: false }]
+    const page = await mount(server, '/settings/security')
+    await click(page.querySelector('[data-testid="sign-out-everywhere"]'))
+    expect(server.otherSessions).toHaveLength(1)
+    const dialog = document.querySelector('[data-testid="sign-out-everywhere-dialog"]') as HTMLElement
+    await click(button(dialog, 'Sign out everywhere else'))
+    await settle()
+    expect(server.otherSessions).toHaveLength(0)
+    expect(document.querySelector('[data-testid="sign-out-everywhere-dialog"]')).toBeNull()
+    expect((page.querySelector('[data-testid="sign-out-everywhere"]') as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('offers "Add a passkey" where the server can add one', async () => {

@@ -50,6 +50,12 @@ export function clockIn(value: string | number | Date, lang: string, zone: strin
   return found ? formatTime(found, lang) : String(value)
 }
 
+/** The day of `value` ("24.02.2027", ui `formatDay`) in the account's time zone: when a passkey was added. */
+export function dayIn(value: string | number | Date, lang: string, zone: string | undefined): string {
+  const found = wallClock(value, zone)
+  return found ? formatDay(found, lang) : String(value)
+}
+
 /** A day in the settings ("24.02.2027", ui `formatDay`): an expiry, the day a password changed. */
 export function dayOf(value: string | number | Date, lang: string): string {
   const found = new Date(value)
