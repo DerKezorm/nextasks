@@ -1,3 +1,3 @@
 """nextasks: tasks for families and small groups, in shared spaces, on the web and on the iPhone."""
 
-__version__ = "0.13.0"
+__version__ = "0.14.0"

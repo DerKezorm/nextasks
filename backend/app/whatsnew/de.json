@@ -1,4 +1,34 @@
 {
+  "0.14.0": {
+    "lead": "Anmeldung und Sicherheit stehen jetzt in einem Abschnitt wie in jeder nex-App, und ein Passkey zählt überall als zweiter Faktor, auch für Konten ohne Passwort.",
+    "sections": [
+      {
+        "title": "Ein Abschnitt Sicherheit",
+        "where": "Mein Konto › Sicherheit",
+        "body": "Passwort, zweiter Faktor, Passkeys, Wiederherstellungscodes und angemeldete Geräte stehen untereinander. Einen Passkey legst du in einem Fenster an, seinen Namen schlägt das Gerät vor. Neue Wiederherstellungscodes siehst du genau einmal, und „Überall sonst abmelden“ fragt vorher nach."
+      },
+      {
+        "title": "Passkey als zweiter Faktor, auch ohne Passwort",
+        "where": "Mein Konto › Sicherheit › Passkeys",
+        "body": "Ein Konto, das sich nur über einen Anbieter anmeldet und kein eigenes Passwort hat, nimmt einen Passkey als zweiten Faktor; eine Authenticator-App richtet es nicht mehr ein. Verlangt der Betreiber einen zweiten Faktor von allen, legt so ein Konto bei der nächsten Anmeldung seinen Passkey an; bis dahin warten auch seine verbundenen Geräte und Schlüssel. Verschont bleibt, wer sich über einen Anbieter anmeldet, der den zweiten Faktor selbst prüft. Lässt sich hier gar kein Passkey anlegen (Passkeys aus oder keine öffentliche https-Adresse), wird niemand ausgesperrt."
+      },
+      {
+        "title": "Passkey nach dem Anbieter",
+        "where": "Anmeldeseite",
+        "body": "Nach einem Anbieter, der den zweiten Faktor nicht selbst prüft, fragt nextasks jetzt genau wie nach dem Passwort: den Code der Authenticator-App oder den Passkey, wenn das der zweite Faktor des Kontos ist. Solange Wiederherstellungscodes übrig sind, nimmt der Schritt auch einen davon."
+      },
+      {
+        "title": "Wiederherstellungscodes für jeden zweiten Faktor",
+        "where": "Mein Konto › Sicherheit › Wiederherstellungscodes",
+        "body": "Wiederherstellungscodes gibt es jetzt zu jedem zweiten Faktor, auch zu einem Passkey allein. Der erste Passkey bringt sie mit und zeigt sie einmal, neue Codes holst du jederzeit, und mit dem letzten Passkey gehen auch seine Codes."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Solange „Zweiten Faktor für alle verlangen“ unter Server › Anmeldung aus ist, ändert sich für niemanden etwas.",
+      "Die iPhone-App läuft unverändert weiter."
+    ]
+  },
   "0.13.0": {
     "lead": "Jede Liste sortierst du jetzt so, wie du sie lesen willst: von Hand, nach Fälligkeit, Priorität oder Titel.",
     "sections": [

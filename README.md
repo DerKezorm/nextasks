@@ -83,9 +83,10 @@ its own, and nextasks installs from the browser as an app.*
   Events: a task was assigned to you, a task with a time is due, someone joined one of your spaces, and, for lists
   you follow, what others added or completed, bundled over ten minutes.
 - **Installable** from the browser as an app; it offers a reload when a new version is there.
-- **Accounts** by invitation only, sign-in with username or email, passkeys, a second factor (TOTP with recovery
-  codes, which the operator can require for everybody), a list of the devices you are signed in on, a forgotten
-  password by mail, profile pictures, sign-in through any number of OpenID Connect providers side by side.
+- **Accounts** by invitation only, sign-in with username or email, passkeys, a second factor (an authenticator app
+  or a passkey, each with recovery codes; the operator can require one of everybody, and an account without a
+  password then adds a passkey), a list of the devices you are signed in on, a forgotten password by mail, profile
+  pictures, sign-in through any number of OpenID Connect providers side by side.
 - **Connect nex apps**: nexnotes, nexmail, nextime, nexpaper and nexdiary connect with your tasks in one click and a
   consent, each only for what it needs and only in the spaces you choose. See [Other nex apps](#other-nex-apps).
 - **AI tools (MCP)**: programs that speak the Model Context Protocol read and change tasks at `/api/mcp`, with your

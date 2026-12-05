@@ -1,4 +1,34 @@
 {
+  "0.14.0": {
+    "lead": "Sign-in and security now stand together in one section as in every nex app, and a passkey counts as a second factor everywhere, also for accounts without a password.",
+    "sections": [
+      {
+        "title": "One section Security",
+        "where": "My account › Security",
+        "body": "Password, second factor, passkeys, recovery codes and signed-in devices stand one below the other. You add a passkey in one window, with a name the device suggests. New recovery codes show exactly once, and “Sign out everywhere else” asks first."
+      },
+      {
+        "title": "A passkey as the second factor, also without a password",
+        "where": "My account › Security › Passkeys",
+        "body": "An account that signs in only through a provider and has no password of its own uses a passkey as its second factor; it no longer sets up an authenticator app. Where the operator asks a second factor of everybody, such an account adds its passkey at the next sign-in; until then its paired devices and keys wait as well. Spared is whoever signs in through a provider that checks the second factor itself. Where no passkey can be added at all (passkeys off, or no public https address), nobody is shut out."
+      },
+      {
+        "title": "The passkey after the provider",
+        "where": "Sign-in page",
+        "body": "After a provider that does not check the second factor itself, nextasks now asks exactly as after the password: the code of the authenticator app, or the passkey where that is the account’s second factor. While recovery codes are left, the step takes one of them too."
+      },
+      {
+        "title": "Recovery codes for every second factor",
+        "where": "My account › Security › Recovery codes",
+        "body": "Recovery codes now come with every second factor, a passkey alone included. The first passkey brings them and shows them once, new codes can be made at any time, and when the last passkey goes, its codes go with it."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "While “Require a second factor of everybody” under Server › Sign-in is off, nothing changes for anybody.",
+      "The iPhone app keeps working unchanged."
+    ]
+  },
   "0.13.0": {
     "lead": "You now sort every list the way you want to read it: by hand, by due date, by priority or by title.",
     "sections": [
