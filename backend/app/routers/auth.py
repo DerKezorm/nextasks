@@ -577,6 +577,10 @@ def me(account: Account, db: DbSession, request: Request) -> dict[str, Any]:
         # A link for a new address can go out (a mail server and the public address); without, an address counts at
         # once.
         "mail_links": kontenpost.can_mail(db),
+        # As this sign-in sees it: where the provider checks the second factor, none is required here ("Off" and
+        # ``account.factorAtProvider``); an account without a password at a provider that does not is pointed to a
+        # passkey (``required``, ``account.factorPasskeyHere``, konten 1.4.0).
+        "factor_state": nexkonten.factor.state(KontenStore(db), account.id, provider_checked=spared),
         "second_factor_setup_required": totp.setup_required(db, account, by_provider=spared),
         # This sign-in began at a provider that checks the second factor, so the browser is spared the setup; an API
         # token (no sign-in behind it) still waits for it. The page says so beside them.

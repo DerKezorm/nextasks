@@ -27,6 +27,10 @@ export interface Account {
   password: string
   /** The operator asks for a second factor and this account has none yet. */
   setupRequired?: boolean
+  /** Signs in only at a provider, without a password of its own. */
+  viaProvider?: boolean
+  /** What the server says of its second factor (``factor_state``), "none" when not set. */
+  factorState?: string
 }
 
 interface Row {
@@ -927,8 +931,8 @@ export class FakeServer {
       name: account.username,
       display_name: account.name,
       role: account.operator ? 'operator' : 'member',
-      sign_in: 'password',
-      has_password: true,
+      sign_in: account.viaProvider ? 'oidc' : 'password',
+      has_password: !account.viaProvider,
       email: own?.confirmed ? own.address : '',
       email_confirmed: !!own?.confirmed,
       pending_email: own?.pending ?? '',
@@ -940,7 +944,7 @@ export class FakeServer {
       timezone: account.timezone,
       two_factor: false,
       two_factor_recovery_left: this.ownFactor.recoveryLeft,
-      factor_state: 'none',
+      factor_state: account.factorState ?? 'none',
       passkeys: this.ownFactor.passkeys,
       passkeys_allowed: true,
       passkeys_can_add: this.passkeysCanAdd,

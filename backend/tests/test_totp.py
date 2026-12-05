@@ -554,3 +554,38 @@ def test_a_passkey_account_with_codes_left_may_type_one_at_the_sign_in(client: T
     assert only_passkey.json() == {"second_factor": True, "passkey": True, "code": False}
     refused = code_step(client, codes[1])
     assert refused.status_code == 401 and refused.json()["detail"]["code"] == "second_factor_expired"
+
+
+def test_the_required_page_takes_a_passkey_and_frees_the_account(client: TestClient, operator: Account) -> None:
+    """Where the operator requires a second factor, a passkey is the way on the page that asks for it (konten 1.4.0):
+    an account owing its factor reaches the passkey routes, the first passkey brings its codes and frees it. An account
+    without a password is never locked out here (its provider brings its own), but at a provider that does not check
+    the second factor ``factor_state`` says ``required`` (the box: "add a passkey"), at one that does ``none``."""
+    add_passkey(client)
+    assert client.put("/api/settings", json={"two_factor_required": True}).status_code == 200
+
+    anna = person("anna")
+    me = anna.get("/api/auth/me").json()
+    assert me["second_factor_setup_required"] is True and me["factor_state"] == "required"
+    assert anna.get("/api/api-tokens").json()["detail"]["code"] == "second_factor_setup_required"
+    assert anna.get("/api/auth/passkeys").json() == []
+    codes = add_passkey(anna)["recovery_codes"]
+    assert len(codes) == totp.RECOVERY_CODES
+    me = anna.get("/api/auth/me").json()
+    assert me["second_factor_setup_required"] is False and me["factor_state"] == "passkey" and me["passkeys"] == 1
+    assert anna.get("/api/api-tokens").status_code == 200
+
+    other, _ = provider_account()
+    me = other.get("/api/auth/me").json()
+    assert me["second_factor_setup_required"] is False and me["factor_state"] == "required"
+    assert len(add_passkey(other, password="")["recovery_codes"]) == totp.RECOVERY_CODES
+    assert other.get("/api/auth/me").json()["factor_state"] == "passkey"
+
+    with SessionLocal() as db:
+        row = Account(name="idp-trusted", role="member", sign_in=SIGN_IN_OIDC, email="t@example.com")
+        db.add(row)
+        db.commit()
+        token = start_session(db, row, "127.0.0.1", "tests", by_provider=True)
+    trusted = TestClient(app, base_url="http://testserver", headers={"X-Nextasks-Client": "tab-trusted0"})
+    trusted.cookies.set(SESSION_COOKIE, token)
+    assert trusted.get("/api/auth/me").json()["factor_state"] == "none"

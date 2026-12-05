@@ -386,6 +386,25 @@ describe('the box Passkeys', () => {
     expect(box.querySelector('[data-testid="passkey-needs-address"]')).toBeNull()
   })
 
+  it('stand on the page that asks for the second factor, "Add a passkey" with it (konten 1.4.0)', async () => {
+    browserWithPasskeys()
+    const { server, robin } = smallWorld()
+    server.accounts.get(robin)!.setupRequired = true
+    let page = await mount(server, '/today')
+    expect(where.path).toBe('/settings/security')
+    let box = page.querySelector('[data-testid="passkeys"]') as HTMLElement
+    expect(box.querySelector('[data-testid="passkey-add"]')).not.toBeNull()
+    await unmount()
+
+    // An account only at a provider that does not check the second factor: no app, the passkey is its way.
+    Object.assign(server.accounts.get(robin)!, { setupRequired: false, viaProvider: true, factorState: 'required' })
+    page = await mount(server, '/settings/security')
+    expect(page.querySelector('[data-testid="factor-at-provider"]')?.textContent).toBe('The operator requires a second factor here: add a passkey.')
+    expect(page.querySelector('[data-testid="totp-setup"]')).toBeNull()
+    box = page.querySelector('[data-testid="passkeys"]') as HTMLElement
+    expect(box.querySelector('[data-testid="passkey-add"]')).not.toBeNull()
+  })
+
   it('gives an account with a passkey alone its recovery codes and new ones (konten 1.4.0)', async () => {
     const { server } = smallWorld()
     server.ownFactor = { passkeys: 1, recoveryLeft: 9 }
