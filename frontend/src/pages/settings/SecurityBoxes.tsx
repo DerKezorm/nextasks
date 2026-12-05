@@ -1,105 +1,77 @@
 /**
- * Parts of "Security" that came with the shared account module (part 2): the passkeys, "Signed-in devices", and after
- * a password set through a link "These devices still have access" with "Disconnect all". Built from the shared kit
- * (`vendor/nexui`: `Box`, `Row`, `ConfirmDialog`, `Notice`) as in nexnotes, words from `account.*`, every button of the
- * module through `AccountButton`.
+ * "Sign-in and security": the boxes come from the shared account module (konten 1.4.0, `SecurityBoxes`, E70): the
+ * second factor with its recovery codes, the passkeys, "Signed-in devices", and after a password set through a link
+ * "These devices still have access". Here only what nextasks hands in: its calls (`securityCalls`), its account, its
+ * error words, and loading the account again after a change. "Signed-in devices" stays nextasks' own for now (below).
  */
-import { Fingerprint, Monitor, Smartphone } from 'lucide-react'
+import { Monitor, Smartphone } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { authApi, passkeysApi, type AccessEntry, type PasskeyEntry, type SessionEntry } from '../../api/client'
+import { authApi, securityCalls, type Me, type SessionEntry } from '../../api/client'
 import { AccountButton } from '../../components/AccountButton'
-import { confirmOf } from '../../lib/accountButton'
 import { problemText } from '../../lib/errors'
 import { useWhen } from '../../lib/useWhen'
-import { addPasskey, passkeysSupported } from '../../lib/passkeys'
-import { PasskeyAddition } from '../../vendor/nexkonten/AccountCards'
-import { Badge, Box, ConfirmDialog, Field, Notice as Message, Row, Rows } from '../../vendor/nexui'
+import { useAuth } from '../../state/auth'
+import {
+  PasskeysBox as ModulePasskeysBox,
+  RemainingAccess as ModuleRemainingAccess,
+  SecondFactorBoxes,
+  SecondFactorOffNotice as ModuleSecondFactorOffNotice,
+  type SecurityAccount,
+} from '../../vendor/nexkonten/SecurityBoxes'
+import { Badge, Box, Notice as Message, Row, Rows } from '../../vendor/nexui'
+import { areaPath } from './areas'
 
 /** A success worth a sentence that is not the usual "saved" (thrown to end an action early). */
 // eslint-disable-next-line react-refresh/only-export-components
 export class Notice extends Error {}
 
-/** The own passkeys: list, add (password first), remove; adding only where the operator allows passkeys. Without a
- * public https address the module's `PasskeyAddition` says what is missing instead of the button (E49); the passkeys
- * the account has stay listed and removable. */
-export function PasskeysBox({ signedInByPassword, allowed = true, canAdd = true, operator = false }: { signedInByPassword: boolean; allowed?: boolean; canAdd?: boolean; operator?: boolean }) {
-  const { t } = useTranslation()
-  const when = useWhen()
-  const translate = useMemo(() => (key: string, values?: Record<string, unknown>) => t(key, values), [t])
-  const [keys, setKeys] = useState<PasskeyEntry[] | null>(null)
-  const [asking, setAsking] = useState<{ kind: 'add' } | { kind: 'remove'; uid: string } | null>(null)
-  const [password, setPassword] = useState('')
-  const [label, setLabel] = useState('')
-  const [problem, setProblem] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const load = useCallback(() => {
-    passkeysApi.list().then(setKeys, () => setKeys([]))
-  }, [])
-  useEffect(load, [load])
-  if (keys === null) return null
-  const act = async () => {
-    if (!asking) return
-    setBusy(true)
-    setProblem(null)
-    try {
-      if (asking.kind === 'add') await addPasskey(password, label.trim())
-      else await passkeysApi.remove(asking.uid, password)
-      setAsking(null)
-      setPassword('')
-      setLabel('')
-      load()
-    } catch (error) {
-      setProblem(error instanceof Error && error.message === 'passkey_cancelled' ? null : problemText(error))
-    } finally {
-      setBusy(false)
-    }
+/** What the module's boxes need to know of the own account. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function securityAccount(me: Me): SecurityAccount {
+  return {
+    app: 'nextasks',
+    name: me.name,
+    withPassword: me.sign_in === 'password',
+    totp: me.two_factor,
+    factorState: me.factor_state,
+    recoveryLeft: me.two_factor_recovery_left,
+    passkeys: me.passkeys,
+    passkeysAllowed: me.passkeys_allowed !== false,
+    passkeysCanAdd: me.passkeys_can_add !== false,
+    operator: me.role === 'operator',
   }
-  const adding = asking?.kind === 'add'
-  return (
-    <Box
-      title={t('account.passkeys')}
-      hint={t('account.passkeysHint')}
-      testId="passkeys"
-      actions={allowed && passkeysSupported() && <PasskeyAddition t={translate} canAdd={canAdd} operator={operator} onAdd={() => setAsking({ kind: 'add' })} signInHref="/settings/sign-in" />}
-    >
-      {keys.length > 0 && (
-        <Rows label={t('account.passkeys')}>
-          {keys.map((key) => (
-            <Row
-              key={key.uid}
-              icon={Fingerprint}
-              name={key.name || t('account.passkeys')}
-              detail={when(key.last_used_at ?? key.created_at)}
-              action={<AccountButton name="account.passkeyRemove" onClick={() => setAsking({ kind: 'remove', uid: key.uid })} />}
-            />
-          ))}
-        </Rows>
-      )}
-      {asking && (
-        <ConfirmDialog
-          title={adding ? t('account.passkeyAdd') : t('account.passkeyRemove')}
-          text={signedInByPassword ? undefined : t('account.confirmFresh')}
-          confirm={adding ? confirmOf('account.passkeyAdd', t('account.passkeyAdd')) : confirmOf('account.passkeyRemove', t('account.passkeyRemove'))}
-          cancel={t('common.cancel')}
-          closeLabel={t('common.close')}
-          busy={busy}
-          error={problem}
-          confirmDisabled={signedInByPassword && !password}
-          onCancel={() => setAsking(null)}
-          onConfirm={() => void act()}
-        >
-          {adding && <Field label={t('account.passkeyName')} value={label} onChange={(event) => setLabel(event.target.value)} maxLength={100} />}
-          {signedInByPassword && <Field label={t('account.password')} value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="current-password" />}
-        </ConfirmDialog>
-      )}
-    </Box>
-  )
 }
 
-/** "Signed-in devices" (``account.sessions``, konten 0.3.6): browsers and paired devices, this browser marked, each
- * signed out alone; under them what "Sign out everywhere else" ends and what stays, and the button. */
+/** The app's ``t`` in the form the module's boxes take. */
+function useWords() {
+  const { t, i18n } = useTranslation()
+  const translate = useMemo(() => (key: string, values?: Record<string, unknown>) => t(key, values), [t])
+  return { t: translate, language: i18n.language }
+}
+
+/** The second factor (authenticator app) and the recovery codes. */
+export function SecondFactor({ me }: { me: Me }) {
+  const { t, language } = useWords()
+  const { refresh } = useAuth()
+  return <SecondFactorBoxes t={t} problem={problemText} language={language} account={securityAccount(me)} calls={securityCalls} onChanged={refresh} />
+}
+
+/** The own passkeys: list, add (one window: name and password, then the browser), remove; adding only where the
+ * operator allows passkeys. */
+export function PasskeysBox({ me }: { me: Me }) {
+  const { t, language } = useWords()
+  const { refresh } = useAuth()
+  return <ModulePasskeysBox t={t} problem={problemText} language={language} account={securityAccount(me)} calls={securityCalls} onChanged={refresh} signInHref={areaPath('sign-in')} />
+}
+
+/**
+ * "Signed-in devices" (``account.sessions``): browsers and paired devices, this browser marked, each signed out alone;
+ * under them what "Sign out everywhere else" ends and what stays, and the button. Still nextasks' own, not the
+ * module's ``SessionsBox``: it writes the moments in the account's own time zone (E14, E65, ``useWhen``), and the
+ * module's box takes no ``when`` yet (it writes them in the browser's zone).
+ */
 export function SessionsBox({ onEverywhere, busy = false }: { onEverywhere: () => Promise<unknown>; busy?: boolean }) {
   const { t } = useTranslation()
   const when = useWhen()
@@ -146,45 +118,12 @@ export function SessionsBox({ onEverywhere, busy = false }: { onEverywhere: () =
 
 /** After a password set through a link: what still has access, "Disconnect all", or put the list away. */
 export function RemainingAccess({ onDone }: { onDone: () => void }) {
-  const { t } = useTranslation()
-  const [entries, setEntries] = useState<AccessEntry[] | null>(null)
-  const [problem, setProblem] = useState<string | null>(null)
-  useEffect(() => {
-    authApi.access().then((answer) => setEntries(answer.access), () => setEntries([]))
-  }, [])
-  if (entries === null) return null
-  const finish = (call: () => Promise<unknown>) => {
-    setProblem(null)
-    call().then(onDone, (error) => setProblem(problemText(error)))
-  }
-  return (
-    <Message tone="warn" title={entries.length > 0 ? t('account.remainingAccess') : t('account.resetByOperator')} testId="remaining-access">
-      {entries.length > 0 && (
-        <ul className="m-0 list-disc pl-5">
-          {entries.map((entry) => (
-            <li key={`${entry.kind}-${entry.id}`}>{entry.label}</li>
-          ))}
-        </ul>
-      )}
-      {problem && <p className="m-0 mt-2 text-[var(--nexui-danger)]">{problem}</p>}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {entries.length > 0 && <AccountButton name="account.disconnectAll" onClick={() => finish(() => authApi.disconnectAll())} />}
-        <AccountButton name="done" onClick={() => finish(() => authApi.accessSeen())}>
-          {t('common.done')}
-        </AccountButton>
-      </div>
-    </Message>
-  )
+  const { t } = useWords()
+  return <ModuleRemainingAccess t={t} problem={problemText} calls={securityCalls} onDone={onDone} />
 }
 
-/** The emergency hammer is down (``NEXTASKS_SECOND_FACTOR_OFF``, the shared module's ``NOTICES``): said plainly at the
- * top of the own account and of the operator's sign-in settings, as long as the server says so. */
+/** The emergency switch is down (``NEXTASKS_SECOND_FACTOR_OFF``): said plainly, as long as the server says so. */
 export function SecondFactorOffNotice({ on }: { on?: boolean }) {
-  const { t } = useTranslation()
-  if (!on) return null
-  return (
-    <Message tone="warn" title={t('account.secondFactorOff')} testId="second-factor-off">
-      {t('account.secondFactorOffHint')}
-    </Message>
-  )
+  const { t } = useWords()
+  return <ModuleSecondFactorOffNotice t={t} on={on} />
 }

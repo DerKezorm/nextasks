@@ -284,23 +284,6 @@
     "emailTaken": "The address from your provider is now your account’s.",
     "emailDeclined": "This address will not be offered to you again."
   },
-  "twofactor": {
-    "provider": "You sign in through the provider; its second factor applies.",
-    "scan": "Scan this code with the app, or type the key below into it. Then enter the code the app shows, and your password.",
-    "qr": "QR code for the authenticator app",
-    "secret": "Key to type in:",
-    "code": "Code from the app",
-    "passwordHint": "Proves it is you at the keyboard.",
-    "confirm": "Turn on",
-    "codesTitle": "Your recovery codes",
-    "codesLead": "Each one signs you in once, when the phone is not at hand. They are shown only now: copy them or save them as a file, and keep them apart from the phone.",
-    "codesCopy": "Copy",
-    "codesDownload": "Save as file",
-    "codesDone": "I have them",
-    "renewText": "The old recovery codes stop working. Enter your password to create new ones.",
-    "disableText": "From then on the password alone signs you in. Enter it to turn the second factor off.",
-    "lowCodes": "Few recovery codes left. Create new ones while you can still sign in."
-  },
   "priority": {
     "0": "None",
     "1": "Low",
