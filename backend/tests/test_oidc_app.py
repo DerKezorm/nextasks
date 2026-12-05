@@ -226,11 +226,16 @@ def test_a_sign_in_at_a_provider_trusted_with_the_second_factor_forces_no_second
     untrusted = oidc_helpers.fresh_browser()
     assert location(sign_in_via_oidc(untrusted, provider, sub="anna-sub")) == "/"
     assert _must_set_up(untrusted) is True
-    # An account that signs in only at the provider is not forced at all.
+    # An account that signs in only at the provider owes a passkey like every other (konten 1.4.0, E70), where one can
+    # be added here; without a public https address it is spared, so that nobody is shut out without a way in.
     with SessionLocal() as db:
         db.query(Account).filter_by(name="anna").one().sign_in = "oidc"
         db.commit()
-    assert _must_set_up(untrusted) is False
+    assert _must_set_up(untrusted) is False, "no public https address: no passkey possible here"
+    with SessionLocal() as db:
+        settings_service.save(db, {"public_url": "https://tasks.example.com"})
+    assert _must_set_up(untrusted) is True, "its sign-in at the provider that is not trusted with it"
+    assert _must_set_up(by_provider) is False, "the sign-in at the trusted provider stays spared"
 
 
 # --- Behind a proxy that ends TLS (module 1.0.10, "Hinter einem Proxy") ------------------------------------------------

@@ -33,12 +33,10 @@ from dataclasses import dataclass, field
 from urllib.parse import quote
 
 import segno
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import SIGN_IN_PASSWORD, Account
+from ..models import Account
 from ..security import decrypt_secret, encrypt_secret
-from . import settings_service
 
 ISSUER = "nextasks"
 STEP_SECONDS = 30
@@ -160,24 +158,17 @@ def use_recovery(stored: str, code: str) -> str | None:
 
 
 def setup_required(db: Session, account: Account, *, by_provider: bool = False) -> bool:
-    """The operator requires a second factor, and this password account has none yet (no authenticator, no passkey;
-    a passkey is a second factor since the shared account module). Such an account reaches its own account page and
-    nothing else until it enrols. Accounts from OIDC bring their provider's. So does a password account in a sign-in at
-    a provider that checks the second factor itself (``by_provider``, decided 10.10.2026): the demand holds for its
-    sign-in with the password. The emergency hammer (``NEXTASKS_SECOND_FACTOR_OFF``) asks nothing of anybody."""
-    if not (
-        bool(settings_service.get(db, "two_factor_required"))
-        and account.sign_in == SIGN_IN_PASSWORD
-        and not account.totp_secret_enc
-        and not by_provider
-    ):
-        return False
-    from ..models_accounts import Passkey
-    from ..vendor.nexkonten import factor
+    """The operator requires a second factor and this account has none yet: it reaches its own account page and
+    nothing else until it sets one up. Since konten 1.4.0 (E70) the module decides, the same in every app and the same
+    as ``me.factor_state``: locked exactly where ``factor.state`` answers ``required``. An account without a password
+    owes a passkey like every other; spared are only a sign-in at a provider that checks the second factor itself
+    (``by_provider``, the session's ``provider_checked``) and an account without a password where no passkey can be
+    added here (the store's ``provider_checks_factor``, ``common.factor_spared``). The emergency hammer
+    (``NEXTASKS_SECOND_FACTOR_OFF``) asks nothing of anybody."""
+    from ..vendor.nexkonten import SECOND_FACTOR_REQUIRED, factor
+    from .konten_store import KontenStore
 
-    if factor.switched_off():
-        return False
-    return db.scalar(select(Passkey.id).where(Passkey.account_id == account.id).limit(1)) is None
+    return factor.state(KontenStore(db), account.id, provider_checked=by_provider) == SECOND_FACTOR_REQUIRED
 
 
 # --- Seeds at rest ----------------------------------------------------------------------------------------------------
