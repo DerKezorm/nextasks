@@ -329,7 +329,9 @@ async def _returned(slug: str, request: Request) -> RedirectResponse:
             # The provider is not trusted with the second factor and the account has one here: the same waiting
             # sign-in as after the password (``common.next_step``, konten 1.4.0), the code step of the sign-in page
             # finishes it, with a passkey where that is the account's factor.
-            response = _redirect(flow.arrived(arrival, _waiting_step(s.db, row.id, step)), request)
+            response = _redirect(flow.arrived(arrival, _waiting_step(s.db, row.id, step, landing)), request)
+            # The page asked for went along in the address of the code step, which lands there once it is done.
+            response.delete_cookie(NEXT_COOKIE, path=current().cookie_path)
             response.set_cookie(PENDING_COOKIE, totp.start_pending(row.id, via_provider=True),
                                 max_age=totp.PENDING_SECONDS, httponly=True, samesite="lax",
                                 secure=secure_cookie(request), path="/api/auth")
@@ -351,16 +353,17 @@ def _step_after(db: Any, row: AccountRow, *, trusted: bool) -> str:
     return nexkonten.common.next_step(store, konto, provider_checked=trusted)
 
 
-def _waiting_step(db: Any, account_id: int, step: str) -> str:
+def _waiting_step(db: Any, account_id: int, step: str, landing: str | None = None) -> str:
     """The code step of the sign-in page with what the password step answers in its body: ``passkey=1`` where the
-    account has a passkey ("Use a passkey"), ``code=0`` where the passkey is the only way on (no recovery code left)."""
+    account has a passkey ("Use a passkey"), ``code=0`` where the passkey is the only way on (no recovery code left),
+    and ``next``, the page a direct link asked for (B10), so the code step still lands there."""
     store = KontenStore(db)
     target = CODE_STEP
     if store.passkeys_of(account_id):
         target += "&passkey=1"
     if step == nexkonten.NEXT_PASSKEY and not store.recovery_hashes(account_id):
         target += "&code=0"
-    return target
+    return target + (f"&next={quote(landing, safe='')}" if landing else "")
 
 
 @router.get("/callback", summary="The return from the provider of the entry oidc (the address before the list)")

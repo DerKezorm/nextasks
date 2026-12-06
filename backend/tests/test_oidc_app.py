@@ -22,6 +22,7 @@ from app.db import SessionLocal
 from app.main import app
 from app.middleware import ForwardedProtoMiddleware, forwarded_proto
 from app.models import Account, OidcLink, OidcProvider
+from app.routers import oidc
 from app.routers.auth import PENDING_COOKIE
 from app.security import SESSION_COOKIE, start_session
 from app.services import settings_service, totp
@@ -131,6 +132,23 @@ def test_a_provider_not_trusted_with_the_second_factor_leaves_the_code_to_nextas
         expected = "second_factor_expired" if attempt == 5 else "totp_code_wrong"
         assert wrong.status_code == 401 and wrong.json()["detail"]["code"] == expected, (attempt, wrong.text)
     assert _who(browser) is None
+
+
+def test_the_page_a_direct_link_asked_for_survives_the_code_step_after_a_provider(
+        client: TestClient, operator: Account, provider: FakeProvider) -> None:
+    entry = oidc_helpers.configure(client, provider, auto_create=False)
+    make_account("anna")
+    _link(client, "anna", provider, "anna-sub")
+    _with_second_factor("anna")
+    _save(client, entry, trusts_second_factor=False)
+    browser = oidc_helpers.fresh_browser()
+    back = sign_in_via_oidc(browser, provider, sub="anna-sub", next_path="/app-connect?code=ab12")
+    assert location(back) == "/login?step=code&next=%2Fapp-connect%3Fcode%3Dab12"
+    assert browser.cookies.get(oidc.NEXT_COOKIE) is None
+    # A page not of nextasks' own does not go along.
+    browser = oidc_helpers.fresh_browser()
+    back = sign_in_via_oidc(browser, provider, sub="anna-sub", next_path="//evil.example/x")
+    assert location(back) == "/login?step=code"
 
 
 # --- The account a provider vouches for ------------------------------------------------------------------------
