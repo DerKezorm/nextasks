@@ -1,4 +1,30 @@
 {
+  "0.15.0": {
+    "lead": "You now see and change who takes on a task in one place, and subtasks belong to the same people from the start.",
+    "sections": [
+      {
+        "title": "Assignees at their pictures",
+        "where": "List",
+        "body": "In a shared space the profile pictures at the right of a row and on the cards of the columns view are the button: one click, and you choose who takes on the task, yourself at the top. A task for nobody yet shows a dashed circle in the same place under the pointer. The person button among the row’s small buttons is gone for it; the right-click menu and the detail work as before."
+      },
+      {
+        "title": "Subtasks take the assignees",
+        "where": "Task › Subtasks",
+        "body": "A new subtask belongs to the same people as its task, and while the task takes turns to whoever’s turn it is. After that you change it freely, and a task for nobody gives its subtasks nobody either. In the detail every subtask shows its assignees as a small button."
+      },
+      {
+        "title": "The subtasks as well?",
+        "where": "List",
+        "body": "When you change the assignees of a task whose open subtasks had the same ones until then, a notice at the bottom asks “Change them too”. Without the click nothing changes on the subtasks, and when you take the change back the question goes as well."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "A task’s row no longer jumps under the pointer: the small buttons no longer make a task of one line taller.",
+      "Programs through the API get the same rule: a subtask without “assignees” takes those of its task.",
+      "The iPhone app keeps working unchanged and takes the assignees along in a later version."
+    ]
+  },
   "0.14.0": {
     "lead": "Sign-in and security now stand together in one section as in every nex app, and a passkey counts as a second factor everywhere, also for accounts without a password.",
     "sections": [

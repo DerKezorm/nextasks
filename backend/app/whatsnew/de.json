@@ -1,4 +1,30 @@
 {
+  "0.15.0": {
+    "lead": "Wer eine Aufgabe übernimmt, siehst und änderst du jetzt an einer Stelle, und Unteraufgaben gehören von Anfang an denselben Personen.",
+    "sections": [
+      {
+        "title": "Zuständige an den Bildern",
+        "where": "Liste",
+        "body": "In einem geteilten Bereich sind die Profilbilder rechts in der Zeile und auf den Karten der Spaltenansicht der Knopf: ein Klick, und du wählst, wer die Aufgabe übernimmt, du selbst stehst oben. Hat eine Aufgabe noch niemanden, zeigt dieselbe Stelle beim Überfahren einen gestrichelten Kreis. Der Personen-Knopf unter den kleinen Knöpfen der Zeile ist dafür weg; im Rechtsklick-Menü und im Detail geht es wie bisher."
+      },
+      {
+        "title": "Unteraufgaben übernehmen die Zuständigen",
+        "where": "Aufgabe › Unteraufgaben",
+        "body": "Eine neue Unteraufgabe gehört denselben Personen wie ihre Aufgabe, bei Reihum der Person, die gerade dran ist. Danach änderst du sie frei, und eine Aufgabe ohne Zuständige gibt auch ihren Unteraufgaben keine. Im Detail zeigt jede Unteraufgabe ihre Zuständigen als kleinen Knopf."
+      },
+      {
+        "title": "Auch für die Unteraufgaben?",
+        "where": "Liste",
+        "body": "Änderst du die Zuständigen einer Aufgabe, deren offene Unteraufgaben bis dahin dieselben hatten, fragt unten ein Hinweis „Auch dort ändern“. Ohne Klick ändert sich an den Unteraufgaben nichts, und nimmst du die Änderung zurück, geht auch die Frage."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Die Zeile einer Aufgabe springt beim Überfahren nicht mehr: Die kleinen Knöpfe machen eine einzeilige Aufgabe nicht mehr höher.",
+      "Programme über die Schnittstelle bekommen dieselbe Regel: Eine Unteraufgabe ohne „assignees“ übernimmt die ihrer Aufgabe.",
+      "Die iPhone-App läuft unverändert weiter und übernimmt die Zuständigen in einer späteren Fassung."
+    ]
+  },
   "0.14.0": {
     "lead": "Anmeldung und Sicherheit stehen jetzt in einem Abschnitt wie in jeder nex-App, und ein Passkey zählt überall als zweiter Faktor, auch für Konten ohne Passwort.",
     "sections": [
