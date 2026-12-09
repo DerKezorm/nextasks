@@ -103,4 +103,14 @@ describe('who a task is for', () => {
     await submit(field!.closest('form'))
     expect(reminder(server, 'Pack').data.assignees ?? []).toEqual([])
   })
+
+  it('offers nobody in the detail of a space nobody else has joined', async () => {
+    const { server, robin } = smallWorld()
+    const solo = server.addSpace('Solo', robin)
+    const list = server.addList(solo, 'Errands')
+    const task = server.addReminder(list, 'Post office')
+    const page = await mount(server, `/lists/${list}?task=${task}`)
+    expect(page.ownerDocument.querySelector('[role="group"][aria-label="Assigned to"]')).toBeNull()
+    expect(page.ownerDocument.querySelector('[data-testid="people-button"]')).toBeNull()
+  })
 })

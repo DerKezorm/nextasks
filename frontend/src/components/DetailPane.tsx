@@ -362,7 +362,8 @@ export function DetailPane({ reminder, mode = 'popup', draft }: { reminder: Remi
             </div>
           </Row>
 
-          {members.length > 0 && (
+          {/* Alone in a space there is nobody to give a task to, as in the rows and the menu. */}
+          {shared && (
             <Row icon={Users} label={t('detail.assignees')}>
               <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('detail.assignees')} hidden={turning}>
                 {members.map((m) => {
