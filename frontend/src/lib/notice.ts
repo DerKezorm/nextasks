@@ -10,7 +10,8 @@ export const UNDO_MS = 10_000
 /** How long a notice without "Undo" stays. */
 export const NOTICE_MS = 5_000
 
-export type Notice = { text: string; undo?: () => void }
+/** `undo` puts back what was done; `act` offers one more step (its own words), as long as "Undo" stays. */
+export type Notice = { text: string; undo?: () => void; act?: { label: string; run: () => void } }
 
 let notice: (Notice & { key: number }) | null = null
 let counter = 0
@@ -29,7 +30,7 @@ export function hideNotice(): void {
 }
 
 /** Shows a notice; with `undo`, the button "Undo" until the time is up. */
-export function showNotice(next: Notice, ms = next.undo ? UNDO_MS : NOTICE_MS): void {
+export function showNotice(next: Notice, ms = next.undo || next.act ? UNDO_MS : NOTICE_MS): void {
   if (timer) clearTimeout(timer)
   counter += 1
   publish({ ...next, key: counter })

@@ -181,6 +181,9 @@ Only `title` is required. Without `list_id` the task goes to the list the interf
 first list of "Privat", never one in a hidden space); with `parent_id` into the parent's list. When the token sees no
 such list, the answer is `422` with `fields: ["list_id"]`. Answer `201` with the task.
 
+A subtask (`parent_id`) sent without `assignees` takes those of its parent (while the parent takes turns, whose turn
+it is); `"assignees": []` makes it for nobody. In "Privat" a task is never assigned.
+
 **`external_ref`** (at most 200 characters) makes the call safe to repeat: when this account already made a task with
 that key, the answer is `200` with that task and nothing new is made, also when it is completed or trashed; also when
 two such calls come at the same moment. "One mail, one task" for nexmail; a program picks keys that are unique in its

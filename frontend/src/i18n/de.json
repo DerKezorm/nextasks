@@ -993,7 +993,6 @@
   },
   "row": {
     "date": "Datum",
-    "assign": "Zuständige",
     "pickDate": "Datum wählen",
     "setDate": "Setzen"
   },
@@ -1317,5 +1316,12 @@
       "add_comment": "Kommentieren",
       "delete_task": "Aufgabe in den Papierkorb"
     }
+  },
+  "assign": {
+    "change": "Zugewiesen an {{names}}. Ändern",
+    "nobody": "Zuweisen",
+    "offer_one": "Eine Unteraufgabe hatte dieselben Zuständigen.",
+    "offer_other": "{{count}} Unteraufgaben hatten dieselben Zuständigen.",
+    "alsoSubtasks": "Auch dort ändern"
   }
 }

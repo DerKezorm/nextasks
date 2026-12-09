@@ -8,6 +8,7 @@ import { DONE_WORDS, DUE_WORDS, TILE_IDS, type Rules, type Tile } from '../sync/
 import type { Data, FilterRules, ListSort, Reminder } from '../sync/types'
 import { uuid4 } from '../sync/uuid'
 import type { View } from '../sync/view'
+import { inheritedAssignees } from './assign'
 import { showNotice } from './notice'
 import { plainNotes } from './notes'
 
@@ -39,8 +40,14 @@ export function siblingsAt(view: View, spot: Spot, without?: string): Reminder[]
     .sort(byPosition)
 }
 
+/** Makes a task at `spot`. A subtask whose fields name no assignees takes those of its parent (`lib/assign.ts`). */
 export function createReminder(engine: SyncEngine, view: View, spot: Spot, fields: Data, atStart = false): string {
   const id = uuid4()
+  const parent = spot.parent_id ? view.reminder(spot.parent_id) : undefined
+  if (parent && !('assignees' in fields)) {
+    const given = inheritedAssignees(view, parent)
+    if (given.length) fields = { ...fields, assignees: given }
+  }
   const siblings = siblingsAt(view, spot)
   const position = atStart ? keyAtStart(siblings) : keyAtEnd(siblings)
   engine.put('reminder', id, { ...fields, list_id: spot.list_id, section_id: spot.parent_id ? null : spot.section_id, parent_id: spot.parent_id, position })

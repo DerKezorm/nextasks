@@ -1,4 +1,5 @@
-/** The notice itself, at the bottom in the middle, as nexnotes draws it: no cross, "Undo" where there is a way back. */
+/** The notice itself, at the bottom in the middle, as nexnotes draws it: no cross, "Undo" where there is a way back,
+ * a button of its own where it offers one more step. */
 import { useTranslation } from 'react-i18next'
 
 import { hideNotice, useNotice } from '../lib/notice'
@@ -27,6 +28,19 @@ export function NoticeHost() {
             className="shrink-0 rounded-md px-2 py-1 font-semibold text-accent-400 hover:bg-ink-700"
           >
             {t('notice.undo')}
+          </button>
+        )}
+        {shown.act && (
+          <button
+            type="button"
+            data-testid="notice-act"
+            onClick={() => {
+              shown.act?.run()
+              hideNotice()
+            }}
+            className="shrink-0 rounded-md px-2 py-1 font-semibold text-accent-400 hover:bg-ink-700"
+          >
+            {shown.act.label}
           </button>
         )}
       </div>

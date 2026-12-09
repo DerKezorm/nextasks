@@ -13,6 +13,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { useTranslation } from 'react-i18next'
 
 import { createReminder, dueChange, moveReminder, siblingsAt, trashReminder, type Spot } from '../lib/actions'
+import { assign } from '../lib/assign'
 import { describeRule, localDay } from '../lib/due'
 import { picturedIn } from '../lib/notes'
 import { isShared } from '../lib/shared'
@@ -22,6 +23,7 @@ import { cleanTags } from '../sync/fields'
 import { APP_BASE } from '../sync/transport'
 import type { Attachment, Data, Reminder } from '../sync/types'
 import { ImmichFromButton, useImmichPicking } from '../immich/usePicker'
+import { PeopleButton, useAssignWords } from './Assign'
 import { CommentsSection } from './CommentsSection'
 import { Mark } from './Mark'
 import { NotesField } from './NotesField'
@@ -132,6 +134,8 @@ export function DetailPane({ reminder, mode = 'popup', draft }: { reminder: Remi
   const commented = new Set(draft ? [] : view.commentsOf(reminder.id).map((c) => c.attachment_id))
   const attachments = draft ? [] : view.attachmentsOf(reminder.id).filter((a) => !pictured.has(a.id.toLowerCase()) && !commented.has(a.id))
   const members = space && !space.private ? view.membersOf(space.id) : []
+  const shared = isShared(view, space)
+  const words = useAssignWords()
   // Taking turns: the row of people stands in for the assignees.
   const turning = members.length > 1 && reminder.rotation.some((id) => members.some((m) => m.account_id === id))
   const limit = engine.me?.limits.attachment_bytes ?? 50 * 1024 * 1024
@@ -197,6 +201,7 @@ export function DetailPane({ reminder, mode = 'popup', draft }: { reminder: Remi
               <button type="button" className={'min-w-0 flex-1 truncate text-left ' + (child.completed_at ? 'text-mist-500 line-through' : 'text-mist-100')} onClick={() => shell.openReminder(child.id)}>
                 {child.title}
               </button>
+              {shared && <PeopleButton reminder={child} size="small" ask="always" />}
             </li>
           ))}
         </ul>
@@ -368,7 +373,11 @@ export function DetailPane({ reminder, mode = 'popup', draft }: { reminder: Remi
                       key={m.account_id}
                       type="button"
                       aria-pressed={on}
-                      onClick={() => put({ assignees: on ? reminder.assignees.filter((id) => id !== m.account_id) : [...reminder.assignees, m.account_id] })}
+                      onClick={() => {
+                        const next = on ? reminder.assignees.filter((id) => id !== m.account_id) : [...reminder.assignees, m.account_id]
+                        if (draft) put({ assignees: next })
+                        else assign(engine, view, reminder, next, words)
+                      }}
                       className="nt-toggle h-8 pr-3 pl-1 text-xs aria-pressed:font-semibold"
                     >
                       <PersonAvatar id={m.account_id} person={person} className="h-5 w-5 text-[10px]" />

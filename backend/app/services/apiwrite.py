@@ -26,7 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models import Comment, ExternalRef, Member, Reminder, Section, Space, TaskList
-from . import clock, fractional, notify, records, spaces, sync
+from . import clock, fractional, notify, records, rotation, spaces, sync
 from .apiread import Sight
 
 
@@ -183,6 +183,21 @@ def _assignees(db: Session, space_id: str, wanted: list[int], name: str = "assig
     return wanted
 
 
+def _inherited(db: Session, parent: Reminder, space_id: str) -> list[int]:
+    """The assignees a new subtask takes from its parent when the caller names none (data model, "Neue Unteraufgabe
+    übernimmt die Zuständigen"): the parent's, while it takes turns only whose turn it is; members only, never in a
+    private space."""
+    space = db.get(Space, space_id)
+    if space is None or space.private:
+        return []
+    members = set(spaces.member_ids(db, space_id))
+    people = [person for person in (parent.assignees or []) if person in members]
+    turns = rotation.clean(parent.rotation or [])
+    if people and rotation.active(turns, parent.repeat, parent.due_date, False):
+        return [rotation.whose(turns, people)]
+    return people
+
+
 def _clock(row: Reminder | None, key: str, now_ms: int) -> int:
     """Now, and never below the clock the field has: the change through the API is the later one."""
     stored = int((row.clock or {}).get(key, 0)) if row is not None else 0
@@ -255,7 +270,10 @@ def create(caller: sync.Caller, sight: Sight, body: dict[str, Any], default_list
         section_id = _section_of(db, target.id, body.get("section_id")) if parent is None else None
         if body.get("due_time") is not None and body.get("due_date") is None:
             raise invalid("due_time")
-        assignees = _assignees(db, target.space_id, body.get("assignees") or [])
+        if parent is not None and "assignees" not in body:
+            assignees = _inherited(db, parent, target.space_id)
+        else:
+            assignees = _assignees(db, target.space_id, body.get("assignees") or [])
         turn = _assignees(db, target.space_id, body.get("rotation") or [], "rotation")
         task_id = str(uuid.uuid4())
         fields: dict[str, Any] = {

@@ -8,6 +8,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 
 import { ApiError } from '../api/client'
 import { deleteFilter, dueChange, moveList, moveReminder, setFilterHidden, setPref, setSpaceHidden, siblingsAt, trashReminder } from '../lib/actions'
+import { assign } from '../lib/assign'
 import { copyText } from '../lib/copy'
 import { localDay } from '../lib/due'
 import { SORTS } from '../lib/listSort'
@@ -88,7 +89,7 @@ export function useTaskMenu(reminder: Reminder) {
         icon: Users,
         items: offered(reminder, members).map((m) => {
           const on = reminder.assignees.includes(m.account_id)
-          return { label: personName(view.people.get(m.account_id), t), checked: on, run: () => put({ assignees: pickAssignee(reminder, m.account_id) }) }
+          return { label: personName(view.people.get(m.account_id), t), checked: on, run: () => assign(engine, view, reminder, pickAssignee(reminder, m.account_id), { offer: (count) => t('assign.offer', { count }), act: t('assign.alsoSubtasks') }) }
         }),
       },
       {

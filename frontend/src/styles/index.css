@@ -400,11 +400,24 @@
   margin-block: -0.25rem;
 }
 
+/* The dashed circle of a task for nobody (`components/Assign.tsx`), where its people would be: like the small buttons,
+   under the pointer, with the focus in the row and while its menu is open; like them it never makes the row taller. */
+.nt-row-ask {
+  display: none;
+  margin-block: -0.25rem;
+}
+
 @media (hover: hover) and (pointer: fine) and (min-width: 768px) {
   [data-row]:hover .nt-row-acts,
   [data-row]:focus-within .nt-row-acts,
   .nt-row-acts:has([aria-expanded='true']) {
     display: flex;
+  }
+
+  [data-row]:hover .nt-row-ask,
+  [data-row]:focus-within .nt-row-ask,
+  .nt-row-ask:has([aria-expanded='true']) {
+    display: block;
   }
 
   [data-row]:hover .nt-row-still,

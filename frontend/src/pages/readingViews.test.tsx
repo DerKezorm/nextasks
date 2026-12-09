@@ -140,12 +140,16 @@ describe('the buttons of a row', () => {
     await click(shared().querySelector('button[aria-label="Date"]'))
     await click(button(shared(), 'Tomorrow'))
     expect(reminder(server, 'Shared one')!.data.due_date).toBe(addDays(today, 1))
-    await click(shared().querySelector('button[aria-label="Assignees"]'))
+    // Who it is for changes at its pictures (issue #1), not in the row's small buttons.
+    expect(shared().querySelector('[data-testid="row-actions"] button[aria-label^="Assign"]')).toBeNull()
+    await click(shared().querySelector('button[aria-label="Assigned to Alex. Change"]'))
     const alexEntry = [...shared().querySelectorAll('[role="menuitemcheckbox"]')].find((b) => b.textContent?.includes('Alex'))!
     expect(alexEntry.getAttribute('aria-checked')).toBe('true')
     await click(alexEntry)
     expect(reminder(server, 'Shared one')!.data.assignees).toEqual([])
     expect(reminder(server, 'Shared one')!.data.assignees).not.toContain(alex)
+    // For nobody now: the same place offers "Assign".
+    expect(shared().querySelector('button[aria-label="Assign"]')).not.toBeNull()
     await click(shared().querySelector('[data-testid="row-mark"]'))
     expect(reminder(server, 'Shared one')!.data.flagged).toBe(true)
   })
@@ -178,7 +182,7 @@ describe('the buttons of a row', () => {
     for (const title of ['Private thought', 'Sharpen chisel']) {
       const own = row(page, title)!
       expect(own.querySelector('[data-testid="row-actions"]')).not.toBeNull()
-      expect(own.querySelector('button[aria-label="Assignees"]')).toBeNull()
+      expect(own.querySelector('[data-testid="people-button"]')).toBeNull()
       expect(own.querySelector('[aria-label^="Assigned"]')).toBeNull()
     }
     expect(row(page, 'Shared one')!.querySelector('[aria-label^="Assigned"]')).not.toBeNull()

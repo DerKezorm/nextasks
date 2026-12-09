@@ -359,6 +359,30 @@ def test_subtasks_and_sections_must_fit_their_list() -> None:
     assert child["id"] in ids_of(ok(program.get(f"{V1}/tasks", params={"subtasks": True})))
 
 
+def test_a_new_subtask_takes_the_assignees_of_its_parent_unless_it_names_its_own() -> None:
+    """Data model, "Neue Unteraufgabe übernimmt die Zuständigen" (issue #1)."""
+    anna_account, anna, ben_account, _ben, _space, list_id = family()
+    program = token(anna_account)
+    parent = make_reminder(anna, list_id, "Garden", assignees=[ben_account.id])
+    child = ok(program.post(f"{V1}/tasks", json={"title": "Mow", "parent_id": parent}), 201)
+    assert [p["id"] for p in child["assignees"]] == [ben_account.id]
+    # Named, even as nobody, wins.
+    own = ok(program.post(f"{V1}/tasks", json={"title": "Rake", "parent_id": parent,
+                                               "assignees": [anna_account.id]}), 201)
+    assert [p["id"] for p in own["assignees"]] == [anna_account.id]
+    nobody = ok(program.post(f"{V1}/tasks", json={"title": "Weed", "parent_id": parent, "assignees": []}), 201)
+    assert nobody["assignees"] == []
+    # Taking turns: only whose turn it is.
+    turns = make_reminder(anna, list_id, "Bins", due_date="2026-12-10", repeat="FREQ=WEEKLY;BYDAY=TH",
+                          rotation=[anna_account.id, ben_account.id], assignees=[ben_account.id])
+    turned = ok(program.post(f"{V1}/tasks", json={"title": "Yellow bin", "parent_id": turns}), 201)
+    assert [p["id"] for p in turned["assignees"]] == [ben_account.id]
+    # In "Private" there is nobody to take.
+    _private, first = private_space(anna)
+    alone = make_reminder(anna, first, "Trip")
+    assert ok(program.post(f"{V1}/tasks", json={"title": "Pack", "parent_id": alone}), 201)["assignees"] == []
+
+
 # --- external_ref ---------------------------------------------------------------------------------------------------
 
 

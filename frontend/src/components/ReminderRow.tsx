@@ -18,7 +18,8 @@ import { useEngine, useView } from '../state/sync'
 import type { Reminder } from '../sync/types'
 import { Mark } from './Mark'
 import { useTaskMenu } from './Menus'
-import { TaskPeople, TurnMeta } from './Rotation'
+import { TurnMeta } from './Rotation'
+import { PeopleButton } from './Assign'
 import { RowActions } from './RowActions'
 import { useShell } from './Shell'
 import { MarkedSign, PriorityPlaque, TickBox } from './TaskParts'
@@ -190,7 +191,7 @@ export function ReminderRow({ reminder, showList = false, depth = 0, onDropZone,
             <MarkedSign />
           </span>
         )}
-        {shared && <TaskPeople reminder={reminder} />}
+        {shared && <PeopleButton reminder={reminder} />}
         {onFold && childCount > 0 && (
           <button type="button" onClick={onFold} aria-expanded={!folded} aria-label={t(folded ? 'reminder.showSubtasks' : 'reminder.hideSubtasks')} className="rounded-md p-0.5 text-mist-500 hover:text-mist-100">
             {folded ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}

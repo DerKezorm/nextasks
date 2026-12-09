@@ -993,7 +993,6 @@
   },
   "row": {
     "date": "Date",
-    "assign": "Assignees",
     "pickDate": "Pick a date",
     "setDate": "Set"
   },
@@ -1317,5 +1316,12 @@
       "add_comment": "Comment",
       "delete_task": "Move a task to the bin"
     }
+  },
+  "assign": {
+    "change": "Assigned to {{names}}. Change",
+    "nobody": "Assign",
+    "offer_one": "One subtask had the same assignees.",
+    "offer_other": "{{count}} subtasks had the same assignees.",
+    "alsoSubtasks": "Change them too"
   }
 }

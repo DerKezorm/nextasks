@@ -1,23 +1,20 @@
 /**
  * The small buttons of a task's row under the pointer (and with the focus in the row): the date (today, tomorrow,
- * next week, a day to pick, no date), who it is assigned to (only in a shared space), the mark and, on "Today", the
- * star that puts it into the focus of the day. The same changes as
+ * next week, a day to pick, no date), the mark and, on "Today", the star that puts it into the focus of the day. Who
+ * it is for changes at its pictures (`Assign.tsx`). The same changes as
  * the context menu and the detail make (`dueChange`). On a phone or a touch screen they never show (`.nt-row-acts`).
  */
-import { Bookmark, CalendarDays, Check, Star, Users } from 'lucide-react'
+import { Bookmark, CalendarDays, Check, Star } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { dueChange } from '../lib/actions'
 import { localDay } from '../lib/due'
 import { useFocusOffered } from '../lib/focus'
-import { assignable } from '../lib/shared'
-import { offered, pickAssignee } from '../sync/rotation'
 import { parkReminder } from '../lib/someday'
-import { useEngine, useView } from '../state/sync'
+import { useEngine } from '../state/sync'
 import { addDays } from '../sync/repeat'
 import type { Reminder } from '../sync/types'
-import { PersonAvatar, personName } from './People'
 import { Popover } from './Popover'
 
 const BUTTON =
@@ -26,8 +23,6 @@ const BUTTON =
 export function RowActions({ reminder }: { reminder: Reminder }) {
   const { t } = useTranslation()
   const engine = useEngine()
-  const view = useView()
-  const members = offered(reminder, assignable(view, reminder.list_id))
   const put = (fields: Record<string, unknown>) => engine.put('reminder', reminder.id, fields)
   const mark = t(reminder.flagged ? 'menu.unmark' : 'menu.mark')
   const focus = useFocusOffered()
@@ -43,30 +38,6 @@ export function RowActions({ reminder }: { reminder: Reminder }) {
       <Popover label={t('row.date')} button={<CalendarDays className="h-4 w-4" strokeWidth={1.9} aria-hidden />} className={BUTTON}>
         {(close) => <DueChoices reminder={reminder} close={close} />}
       </Popover>
-      {members.length > 0 && (
-        <Popover label={t('row.assign')} button={<Users className="h-4 w-4" strokeWidth={1.9} aria-hidden />} className={BUTTON}>
-          {() =>
-            members.map((member) => {
-              const on = reminder.assignees.includes(member.account_id)
-              const person = view.people.get(member.account_id)
-              return (
-                <button
-                  key={member.account_id}
-                  type="button"
-                  role="menuitemcheckbox"
-                  aria-checked={on}
-                  className="nt-menu-item"
-                  onClick={() => put({ assignees: pickAssignee(reminder, member.account_id) })}
-                >
-                  <PersonAvatar id={member.account_id} person={person} className="h-5 w-5 text-[10px]" />
-                  <span className="min-w-0 flex-1 truncate">{personName(person, t)}</span>
-                  <Check className={'h-4 w-4 shrink-0 text-accent-400 ' + (on ? '' : 'invisible')} aria-hidden />
-                </button>
-              )
-            })
-          }
-        </Popover>
-      )}
       <button type="button" className={BUTTON} aria-pressed={reminder.flagged} aria-label={mark} title={mark} onClick={() => put({ flagged: !reminder.flagged })} data-testid="row-mark">
         <Bookmark className={'h-4 w-4 ' + (reminder.flagged ? 'fill-current' : '')} strokeWidth={1.9} aria-hidden />
       </button>
