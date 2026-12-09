@@ -392,9 +392,12 @@
 
 /* The small buttons of a row (date, who, mark) show under the pointer and with the focus in the row, and while one
    of their menus is open; the bookmark of a marked task gives its place to them. Never on a touch screen or a phone:
-   there the context menu and the detail do it. */
+   there the context menu and the detail do it. Their buttons are 28 px high, more than a row of one line holds (tick
+   box 22 px); the negative margin lets them reach into the row's padding, so showing them never makes the row taller
+   (issue #2). */
 .nt-row-acts {
   display: none;
+  margin-block: -0.25rem;
 }
 
 @media (hover: hover) and (pointer: fine) and (min-width: 768px) {
