@@ -1,4 +1,24 @@
 {
+  "0.17.0": {
+    "lead": "Eine Liste zeigt sich jetzt auch als Woche, und jeder Termin sagt, wie weit er weg ist.",
+    "sections": [
+      {
+        "title": "Eine Liste als Woche",
+        "where": "Liste › Ansicht",
+        "body": "Neben Liste und Abschnitte gibt es im Kopf einer Liste jetzt „Woche“: sieben Tage ab heute nebeneinander, jeder mit den Aufgaben dieses Tages. Darüber steht, was keinen Tag in der Woche hat: links das Überfällige mit „Alle auf heute“, rechts alles ohne Termin samt Zeile für neue Aufgaben. Eine Aufgabe auf einen Tag ziehen gibt ihr diesen Tag, auf „Ohne Termin“ gezogen verliert sie ihr Datum. Mit ‹ und › blätterst du wochenweise. Die Woche merkt sich jedes Gerät je Liste; auf dem Handy bleibt die Liste, wie sie ist."
+      },
+      {
+        "title": "Wie weit ein Termin weg ist",
+        "where": "Listen, Heute, Sammlungen",
+        "body": "Ein Termin in den nächsten Tagen nennt Wochentag und Datum, etwa „Donnerstag, 17. Dez., 18:00“, und dahinter, wie weit er weg ist: „in 6 Tagen“, „in 21 Std.“ oder „vor 4 Tagen“. Innerhalb der Stunde zählt er Minuten und zählt von selbst weiter."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Die Spalten in Geplant sagen unter dem Datum ebenfalls, in wie vielen Tagen der Tag ist.",
+      "Die Woche kommt aufs iPad in seiner nächsten Version; fürs iPhone entsteht eine eigene Form."
+    ]
+  },
   "0.16.0": {
     "lead": "Heute zeigt auf Wunsch nur deine eigenen Aufgaben oder die einer Person, und eine Unteraufgabe sagt immer, zu welcher Aufgabe sie gehört.",
     "sections": [

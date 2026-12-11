@@ -1,4 +1,24 @@
 {
+  "0.17.0": {
+    "lead": "A list now shows as a week, and every due date says how far off it is.",
+    "sections": [
+      {
+        "title": "A list as a week",
+        "where": "List › View",
+        "body": "Next to List and Sections, the head of a list now has “Week”: seven days from today side by side, each with the tasks of that day. Above them is what has no day in the week: on the left what is overdue, with “All to today”, on the right everything without a date, with a line for new tasks. Drag a task onto a day to give it that day; dropped on “No date” it loses its date. ‹ and › turn the page a week at a time. Every device keeps the week per list; on a phone the list stays as it is."
+      },
+      {
+        "title": "How far off a due date is",
+        "where": "Lists, Today, collections",
+        "body": "A due date in the coming days names the weekday and the date, such as “Thursday, Dec 17, 18:00”, and after it how far off it is: “in 6 days”, “in 21 hr.” or “4 days ago”. Within the hour it counts minutes and keeps counting by itself."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "The columns of Scheduled also say under the date how many days away a day is.",
+      "The week comes to the iPad in its next version; the iPhone gets a form of its own."
+    ]
+  },
   "0.16.0": {
     "lead": "Today shows only your own tasks or one person’s when you like, and a subtask always says which task it belongs to.",
     "sections": [

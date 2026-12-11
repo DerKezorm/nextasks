@@ -50,8 +50,9 @@ its own, and nextasks installs from the browser as an app.*
   "Share", and that person is in at once and gets a mail. "Edit" does everything with lists, sections and tasks,
   "Manage" also shares and changes the space; a space always keeps one who manages it. Every account also has a space
   "Private" of its own. A space can be hidden for oneself without leaving it.
-- **Lists** in each space, with a colour and a symbol, divided into sections, shown as a list or as columns, sorted
-  by hand, by due date, by priority or by title (everybody their own way).
+- **Lists** in each space, with a colour and a symbol, divided into sections, shown as a list, as columns or as a
+  week (seven days side by side, overdue and undated tasks above them), sorted by hand, by due date, by priority or
+  by title (everybody their own way).
 - **Tasks**: a title, a note in Markdown, a link, a due date with an optional time, repeats (daily to yearly, on
   chosen weekdays or days of the month, counted from the due date or from completing, with an end if you like), a
   mark, a priority, tags, people it is assigned to (changed with a click on their pictures in the row), subtasks one
