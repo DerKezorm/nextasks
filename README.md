@@ -59,7 +59,8 @@ its own, and nextasks installs from the browser as an app.*
   [Immich](https://immich.app), copied like an upload). Completed tasks stay and are hidden; the trash keeps deleted
   tasks, lists and spaces for 30 days.
 - **Today** as a page for the day: the week ahead to drag tasks onto, overdue tasks with "All to today", a timeline,
-  tasks done today staying ticked off, up to three tasks as today's focus, and "Plan tomorrow" for what is left.
+  tasks done today staying ticked off, up to three tasks as today's focus, and "Plan tomorrow" for what is left. With
+  others in a space, a switch shows all tasks, only yours or one person's.
 - **A review** of what got done: a heatmap over a year, runs of days, on time or late, who took on what, weekday and
   hour, the pulse of repeating tasks, the week in sentences (also in the weekly mail), and from 1 December your year
   as a card to save as a picture.

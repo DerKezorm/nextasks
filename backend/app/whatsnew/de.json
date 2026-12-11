@@ -1,4 +1,28 @@
 {
+  "0.16.0": {
+    "lead": "Heute zeigt auf Wunsch nur deine eigenen Aufgaben oder die einer Person, und eine Unteraufgabe sagt immer, zu welcher Aufgabe sie gehört.",
+    "sections": [
+      {
+        "title": "Alle, meine oder eine Person",
+        "where": "Heute",
+        "body": "Teilst du einen Bereich mit anderen, hat Heute oben einen Umschalter: Alle, Meine oder eine der Personen, mit denen du teilst. „Meine“ ist, was dir zugewiesen ist, dazu alles in Bereichen, die niemand sonst teilt, etwa Privat. Karten, Zahlen, Fortschritt, die Woche und Morgen folgen der Wahl, und jedes Gerät merkt sich seine eigene. Bist du in deinen Bereichen allein, siehst du den Umschalter nicht."
+      },
+      {
+        "title": "Zu welcher Aufgabe eine Unteraufgabe gehört",
+        "where": "Heute, Sammlungen, Filter, Suche",
+        "body": "Eine Unteraufgabe, die ohne ihre Aufgabe dasteht, etwa heute fällig, ihre Aufgabe aber nicht, nennt die Aufgabe jetzt hinter ihrer Liste: „Urlaub › Koffer packen“. Eingerückt unter ihrer Aufgabe braucht sie das nicht."
+      },
+      {
+        "title": "Zurück zur übergeordneten Aufgabe",
+        "where": "Aufgabe › Unteraufgaben",
+        "body": "Das Detail einer Unteraufgabe sagt oben, zu welcher Aufgabe sie gehört. Ein Klick öffnet diese Aufgabe am selben Ort."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Die iPhone-App bekommt alle drei in ihrer nächsten Version."
+    ]
+  },
   "0.15.0": {
     "lead": "Wer eine Aufgabe übernimmt, siehst und änderst du jetzt an einer Stelle, und Unteraufgaben gehören von Anfang an denselben Personen.",
     "sections": [

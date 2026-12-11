@@ -1,4 +1,28 @@
 {
+  "0.16.0": {
+    "lead": "Today shows only your own tasks or one person’s when you like, and a subtask always says which task it belongs to.",
+    "sections": [
+      {
+        "title": "All, mine or one person",
+        "where": "Today",
+        "body": "If you share a space with others, Today has a switch at the top: All, Mine, or one of the people you share with. “Mine” is what is assigned to you, plus everything in spaces nobody else shares, such as Private. The cards, the numbers, the progress, the week ahead and tomorrow follow the choice, and every device keeps its own. Alone in your spaces you don’t see the switch."
+      },
+      {
+        "title": "Which task a subtask belongs to",
+        "where": "Today, collections, filters, search",
+        "body": "A subtask that stands without its task, say due today while its task isn’t, now names the task after its list: “Holiday › Pack the suitcase”. Under its task, indented, it doesn’t need to."
+      },
+      {
+        "title": "Back to the parent task",
+        "where": "Task › Subtasks",
+        "body": "The details of a subtask say at the top which task it belongs to. One click opens that task in the same place."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "The iPhone app gets all three in its next version."
+    ]
+  },
   "0.15.0": {
     "lead": "You now see and change who takes on a task in one place, and subtasks belong to the same people from the start.",
     "sections": [
