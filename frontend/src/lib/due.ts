@@ -31,10 +31,44 @@ export function dayLabel(day: string, today: string, language: string, t: TFunct
   return date.toLocaleDateString(language, sameYear ? { weekday: 'short', day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-export function dueLabel(reminder: Pick<Reminder, 'due_date' | 'due_time'>, today: string, language: string, t: TFunction): string {
+/**
+ * The due date of a row: a weekday within the week with its date ("Thursday, 17 Dec"), so the day is plain without
+ * counting; with ``now`` also how far off it is ("in 6 days", "in 3 hr", "5 min ago"), see ``relativeDue``.
+ */
+export function dueLabel(reminder: Pick<Reminder, 'due_date' | 'due_time'>, today: string, language: string, t: TFunction, now?: Date): string {
   if (!reminder.due_date) return ''
-  const day = dayLabel(reminder.due_date, today, language, t)
-  return reminder.due_time ? `${day}, ${reminder.due_time}` : day
+  const day = reminder.due_date
+  const inWeek = day > addDays(today, 1) && day <= addDays(today, 6)
+  const words = inWeek ? asDate(day).toLocaleDateString(language, { weekday: 'long', day: 'numeric', month: 'short' }) : dayLabel(day, today, language, t)
+  const label = reminder.due_time ? `${words}, ${reminder.due_time}` : words
+  const far = now ? relativeDue(reminder, now, language) : ''
+  return far ? `${label} · ${far}` : label
+}
+
+/**
+ * How far off a due date is, as the language says it: minutes within the hour, hours from yesterday to tomorrow when
+ * it has a time, else whole days. Nothing where the words already say it (today, tomorrow, yesterday without a time)
+ * or within a minute of its time.
+ */
+export function relativeDue(reminder: Pick<Reminder, 'due_date' | 'due_time'>, now: Date, language: string): string {
+  if (!reminder.due_date) return ''
+  const days = Math.round((asDate(reminder.due_date).getTime() - asDate(localDay(now)).getTime()) / 86_400_000)
+  let value = days
+  let unit: Intl.RelativeTimeFormatUnit = 'day'
+  if (reminder.due_time && Math.abs(days) <= 1) {
+    const [h, m] = reminder.due_time.split(':').map(Number)
+    const at = asDate(reminder.due_date)
+    at.setHours(h, m, 0, 0)
+    const minutes = Math.round((at.getTime() - now.getTime()) / 60_000)
+    if (Math.abs(minutes) < 1) return ''
+    if (Math.abs(minutes) < 60) [value, unit] = [minutes, 'minute']
+    else [value, unit] = [Math.round(minutes / 60), 'hour']
+  } else if (Math.abs(days) <= 1) return ''
+  try {
+    return new Intl.RelativeTimeFormat(language, { numeric: 'always', style: 'short' }).format(value, unit)
+  } catch {
+    return ''
+  }
 }
 
 /** Past its day, or today past its time. */

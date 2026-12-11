@@ -10,6 +10,7 @@ import { useState, type CSSProperties, type DragEvent, type KeyboardEvent, type 
 import { useTranslation } from 'react-i18next'
 
 import { moveReminder, siblingsAt, trashReminder, type Spot } from '../lib/actions'
+import { useClock } from '../lib/clock'
 import { dueLabel, localDay, localTime, overdue } from '../lib/due'
 import { picturedIn } from '../lib/notes'
 import { isSharedList } from '../lib/shared'
@@ -55,8 +56,9 @@ export function ReminderRow({ reminder, showList = false, depth = 0, onDropZone,
   const shell = useShell()
   const [hint, setHint] = useState<Zone | null>(null)
   const list = view.list(reminder.list_id)
-  const today = localDay()
-  const late = !reminder.completed_at && overdue(reminder, today, localTime())
+  const now = useClock()
+  const today = localDay(now)
+  const late = !reminder.completed_at && overdue(reminder, today, localTime(now))
   const dueToday = !late && !reminder.completed_at && reminder.due_date === today
   const children = view.childrenOf(reminder.id).filter((c) => !view.inTrash(c))
   // A subtask standing on its own (in Today, a tile, a filter or the search) names its parent after the list; under
@@ -146,7 +148,7 @@ export function ReminderRow({ reminder, showList = false, depth = 0, onDropZone,
           {reminder.due_date && !extras?.hideDue && (
             <span className={'inline-flex items-center gap-1 ' + (late ? 'font-semibold text-late' : dueToday ? 'font-semibold text-accent-400' : '')} data-testid="due">
               {late && <Clock className="h-[13px] w-[13px]" aria-hidden />}
-              {dueLabel(reminder, today, i18n.language, t)}
+              {dueLabel(reminder, today, i18n.language, t, done ? undefined : now)}
             </span>
           )}
           {reminder.repeat && <Repeat className="h-[13px] w-[13px]" aria-label={t('reminder.repeats')} role="img" />}
