@@ -178,7 +178,10 @@ export class SyncEngine {
     this.bump()
   }
 
+  /** A stopped engine says nothing more: an answer still on its way belongs to a page or an account that is gone, and
+   * its 401 must not ask the next one to sign in again. */
   private signedOut(): void {
+    if (this.stopped) return
     this.status = 'signedOut'
     this.options.onSignedOut?.()
   }

@@ -18,6 +18,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 let root: Root | null = null
 let host: HTMLElement | null = null
+/** Counts the pages mounted: an answer to a page that is gone is never given (below). */
+let mounted = 0
 let server: FakeServer | null = null
 const realFetch = globalThis.fetch
 /** Where the page is: `path` with the search, `hash` the anchor apart (`#nex-apps`). */
@@ -51,7 +53,15 @@ export async function settle(): Promise<void> {
 
 export async function mount(fake: FakeServer, path = '/today', ui?: ReactNode): Promise<HTMLElement> {
   server = fake
-  globalThis.fetch = fake.fetcher() as typeof fetch
+  // An answer still on its way when its test ended stays away: a late 401 of the last page would ask this one to sign
+  // in again (CI 48803429803). So does what an earlier test left in the page, a dialog above all.
+  const mine = ++mounted
+  const answer = fake.fetcher()
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const response = await answer(input, init)
+    return mine === mounted ? response : new Promise<Response>(() => undefined)
+  }) as typeof fetch
+  document.body.replaceChildren()
   localStorage.clear()
   await i18n.changeLanguage('en')
   host = document.createElement('div')
@@ -70,6 +80,7 @@ export async function mount(fake: FakeServer, path = '/today', ui?: ReactNode): 
 }
 
 export async function unmount(): Promise<void> {
+  mounted += 1
   await act(async () => root?.unmount())
   host?.remove()
   root = null

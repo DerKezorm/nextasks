@@ -285,6 +285,39 @@ describe('the queue', () => {
     expect(engine.status).toBe('signedOut')
   })
 
+  it('says nothing of a gone session once it is stopped: the answer belongs to a page that is gone', async () => {
+    const { server, robin, home } = smallWorld()
+    let gone = 0
+    let held = false
+    let asked = false
+    let open = () => undefined as void
+    const gate = new Promise<void>((resolve) => (open = resolve))
+    const fetcher = server.fetcher(robin)
+    const engine = client(server, robin, {
+      onSignedOut: () => gone++,
+      transport: httpTransport(async (input, init) => {
+        if (held) {
+          asked = true
+          await gate
+        }
+        return fetcher(input, init)
+      }),
+    })
+    await engine.start()
+    held = true
+    server.fail('POST /api/app/1/batch', 401, 'not_signed_in')
+    engine.put('reminder', uuid4(), { list_id: home, title: 'A', position: 'a1' })
+    const sending = engine.flush()
+    // Stopped while the batch is on its way; its 401 comes back after that.
+    for (let round = 0; round < 50 && !asked; round++) await new Promise((resolve) => setTimeout(resolve, 2))
+    expect(asked).toBe(true)
+    engine.stop()
+    open()
+    await sending
+    expect(server.requests.some((r) => r.path === '/api/app/1/batch')).toBe(true)
+    expect(gone).toBe(0)
+  })
+
   it('finds the op at fault one by one when the whole batch is refused', async () => {
     const { server, robin, home } = smallWorld()
     const engine = client(server, robin)
