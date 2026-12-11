@@ -195,6 +195,23 @@ describe('Today', () => {
     expect(document.querySelector('[data-testid="plan-nothing"]')).not.toBeNull()
   })
 
+  it('names the parent of a subtask that stands alone, after the list; under its parent it needs not (issue #3)', async () => {
+    const { server, home } = smallWorld()
+    const move = server.addReminder(home, 'Plan the move')
+    server.addReminder(home, 'Call the movers', { due_date: today, parent_id: move })
+    const party = server.addReminder(home, 'Birthday party', { due_date: today })
+    server.addReminder(home, 'Bake the cake', { due_date: today, parent_id: party })
+    const page = await mount(server, '/today')
+    const anytime = card(page, 'anytime')
+    const alone = row(anytime, 'Call the movers')!
+    expect(alone.querySelector('[data-testid="row-place"]')?.textContent).toContain('Home')
+    const parent = alone.querySelector<HTMLElement>('[data-testid="row-parent"]')!
+    expect(parent.textContent).toContain('Plan the move')
+    expect(parent.title).toBe('Subtask of “Plan the move”')
+    expect(row(anytime, 'Bake the cake')!.querySelector('[data-testid="row-parent"]')).toBeNull()
+    expect(row(anytime, 'Birthday party')!.querySelector('[data-testid="row-parent"]')).toBeNull()
+  })
+
   it('says so quietly once nothing is left, with what tomorrow brings', async () => {
     const { server, home } = smallWorld()
     server.addReminder(home, 'Done early', { due_date: today, completed_at: new Date().toISOString(), completed_by: 1 })

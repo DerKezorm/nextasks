@@ -684,6 +684,7 @@
     "paneToggle": "Details in der Seitenleiste ein-/ausblenden",
     "paneToggleFor": "Details zu „{{title}}“ in der Seitenleiste ein-/ausblenden",
     "hasNote": "hat eine Notiz",
+    "subtaskOf": "Unteraufgabe von „{{title}}“",
     "trashed": "„{{title}}“ liegt im Papierkorb."
   },
   "quick": {

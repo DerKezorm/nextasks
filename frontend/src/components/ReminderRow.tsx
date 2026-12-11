@@ -1,9 +1,9 @@
 /**
  * One task as a row (docs "Aussehen", principles 3, 5 to 7): the tick box, the title, a line with due date (overdue
- * red with a clock, today petrol), repetition, place, subtasks, files, list and tags; on the right the priority as a
- * word, the bookmark of a marked one and the people it is assigned to (only in a shared space). Under the pointer the
- * small buttons for date, assignees and mark (`RowActions`). Rows can be dragged; a group of rows takes drops before,
- * after or onto a row (onto: becomes its subtask).
+ * red with a clock, today petrol), repetition, place, subtasks, files, list (and the parent of a subtask standing
+ * alone) and tags; on the right the priority as a word, the bookmark of a marked one and the people it is assigned to
+ * (only in a shared space). Under the pointer the small buttons for date, assignees and mark (`RowActions`). Rows can
+ * be dragged; a group of rows takes drops before, after or onto a row (onto: becomes its subtask).
  */
 import { ChevronDown, ChevronRight, Clock, Link2, ListTree, MapPin, MessageCircle, NotebookText, PanelRightClose, PanelRightOpen, Paperclip, Repeat } from 'lucide-react'
 import { useState, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
@@ -59,6 +59,9 @@ export function ReminderRow({ reminder, showList = false, depth = 0, onDropZone,
   const late = !reminder.completed_at && overdue(reminder, today, localTime())
   const dueToday = !late && !reminder.completed_at && reminder.due_date === today
   const children = view.childrenOf(reminder.id).filter((c) => !view.inTrash(c))
+  // A subtask standing on its own (in Today, a tile, a filter or the search) names its parent after the list; under
+  // its parent it needs not.
+  const parent = showList && reminder.parent_id ? view.reminder(reminder.parent_id) : undefined
   const done = !!reminder.completed_at
   // Pictures of the note do not count again as files.
   const pictured = picturedIn(reminder.notes)
@@ -171,8 +174,17 @@ export function ReminderRow({ reminder, showList = false, depth = 0, onDropZone,
           )}
           {reminder.url && <Link2 className="h-[13px] w-[13px]" aria-label={t('detail.url')} role="img" />}
           {showList && list && (
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex min-w-0 items-center gap-1.5" data-testid="row-place">
               <Mark color={list.color} icon={list.icon} size={12} /> {list.name}
+              {parent && (
+                <span className="inline-flex min-w-0 items-center gap-1" title={t('reminder.subtaskOf', { title: parent.title })} data-testid="row-parent">
+                  <ChevronRight className="h-[11px] w-[11px] shrink-0" aria-hidden />
+                  <span className="sr-only">{t('reminder.subtaskOf', { title: parent.title })}</span>
+                  <span className="max-w-[16rem] truncate" aria-hidden>
+                    {parent.title}
+                  </span>
+                </span>
+              )}
             </span>
           )}
           {reminder.tags.map((tag) => (

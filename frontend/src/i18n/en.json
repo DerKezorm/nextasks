@@ -684,6 +684,7 @@
     "paneToggle": "Show or hide the details in the side column",
     "paneToggleFor": "Show or hide the details of “{{title}}” in the side column",
     "hasNote": "has a note",
+    "subtaskOf": "Subtask of “{{title}}”",
     "trashed": "“{{title}}” is in the trash."
   },
   "quick": {
