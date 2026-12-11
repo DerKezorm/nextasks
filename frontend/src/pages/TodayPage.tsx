@@ -15,13 +15,14 @@ import { PageHead } from '../components/PageHead'
 import { PlanTomorrow } from '../components/PlanTomorrow'
 import { QuickEntry } from '../components/QuickEntry'
 import { ReminderGroup, type RowExtras } from '../components/ReminderRow'
-import { FamilyCard, FocusCard, ProgressCard, TomorrowCard, WeekBand, WeekCard } from '../components/TodayParts'
+import { FamilyCard, FocusCard, ProgressCard, TomorrowCard, WeekBand, WeekCard, WhoSwitch } from '../components/TodayParts'
 import { dueChange, moveToDay } from '../lib/actions'
+import { useDevicePref } from '../lib/devicePref'
 import { localDay, localTime, longDay } from '../lib/due'
 import { FocusProvider, useFocusState } from '../lib/focus'
 import { showNotice } from '../lib/notice'
 import { isAlone, isSharedList } from '../lib/shared'
-import { dueOn, focusTask, fromNow, nowIndex, progressOf, todayCards, topRows, weekBand } from '../lib/today'
+import { dueOn, focusTask, fromNow, keepsWho, nowIndex, progressOf, sharingWith, todayCards, topRows, weekBand, type Who } from '../lib/today'
 import { lastWeek, useTodayStats } from '../lib/todayStats'
 import { useEngine, useView } from '../state/sync'
 import { addDays } from '../sync/repeat'
@@ -59,12 +60,17 @@ export function TodayPage() {
   const focus = useFocusState(today)
   const [planning, setPlanning] = useState(false)
 
-  const cards = todayCards(view, today)
+  const alone = isAlone(view)
+  // Whose tasks: kept on this device; a person one no longer shares a space with falls back to everyone.
+  const people = alone ? [] : sharingWith(view)
+  const [chosen, choose] = useDevicePref<Who>('whoToday', (raw) => (raw === 'me' ? 'me' : raw && /^\d+$/.test(raw) ? Number(raw) : 'all'))
+  const who: Who = alone || (typeof chosen === 'number' && !people.includes(chosen)) ? 'all' : chosen
+  const keep = keepsWho(view, who)
+  const cards = todayCards(view, today, keep)
   const progress = progressOf(cards)
   const only = new Set(cards.all.map((r) => r.id))
-  const band = weekBand(view, today)
-  const coming = dueOn(view, tomorrow)
-  const alone = isAlone(view)
+  const band = weekBand(view, today, keep)
+  const coming = dueOn(view, tomorrow, keep)
   // The column is read again once the day on the page changed.
   const signature = `${today}:${cards.all.map((r) => (r.completed_at ? 'x' : 'o') + r.id.slice(0, 4)).join('')}`
   const stats = useTodayStats(signature)
@@ -222,6 +228,7 @@ export function TodayPage() {
             </button>
           </PageHead>
           <div className="max-w-[1262px]">
+            {!alone && <WhoSwitch who={who} people={people} onChoose={(next) => choose(next === 'all' ? null : String(next))} />}
             <WeekBand days={band} today={today} />
             <div className="grid items-start gap-[22px] min-[1400px]:grid-cols-[minmax(0,1fr)_320px]">
               {left}

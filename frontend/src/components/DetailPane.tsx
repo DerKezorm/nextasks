@@ -8,7 +8,7 @@
  *
  * With `draft` it shows a task that does not exist yet ("+ New task"): nothing is made until it has a title.
  */
-import { Bookmark, CalendarDays, ChevronsUp, Clock, Download, FolderInput, Hash, Link2, ListTree, MapPin, Paperclip, Repeat, Trash2, Users, X, type LucideIcon } from 'lucide-react'
+import { Bookmark, CalendarDays, ChevronRight, ChevronsUp, Clock, Download, FolderInput, Hash, Link2, ListTree, MapPin, Paperclip, Repeat, Trash2, Users, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -126,6 +126,8 @@ export function DetailPane({ reminder, mode = 'popup', draft }: { reminder: Remi
   const panel = useRef<HTMLElement>(null)
   const list = view.list(reminder.list_id)
   const space = list ? view.space(list.space_id) : undefined
+  // A subtask says in the head what it belongs to; a click opens the parent in the same place (issue #3).
+  const parent = reminder.parent_id ? view.reminder(reminder.parent_id) : undefined
   const put = (fields: Data) => (draft ? draft.put(fields) : engine.put('reminder', reminder.id, fields))
   const move = (spot: Spot) => (draft ? draft.move(spot) : moveReminder(engine, view, reminder.id, spot, siblingsAt(view, spot, reminder.id).length))
   const children = draft ? [] : view.childrenOf(reminder.id).filter((c) => !view.inTrash(c))
@@ -241,8 +243,25 @@ export function DetailPane({ reminder, mode = 'popup', draft }: { reminder: Remi
         {popup && <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-ink-600 sm:hidden" aria-hidden />}
         <div className="flex items-center gap-2">
           {list && <Mark color={list.color} icon={list.icon} />}
-          <span className="min-w-0 flex-1 truncate text-[13px] text-mist-500">
-            {space?.name} · {list?.name}
+          <span className="flex min-w-0 flex-1 items-center gap-1 text-[13px] text-mist-500">
+            <span className="truncate">
+              {space?.name} · {list?.name}
+            </span>
+            {parent && (
+              <>
+                <ChevronRight className="h-3 w-3 shrink-0" aria-hidden />
+                <button
+                  type="button"
+                  onClick={() => shell.openReminder(parent.id)}
+                  title={t('reminder.subtaskOf', { title: parent.title })}
+                  aria-label={t('detail.openParent', { title: parent.title })}
+                  className="min-w-0 truncate rounded hover:text-mist-100 hover:underline focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:outline-none"
+                  data-testid="detail-parent"
+                >
+                  {parent.title}
+                </button>
+              </>
+            )}
           </span>
           <button type="button" onClick={() => put({ flagged: !reminder.flagged })} aria-pressed={reminder.flagged} aria-label={t('detail.flag')} title={t('detail.flag')} className="nt-icon-btn">
             <Bookmark className={'h-4 w-4 ' + (reminder.flagged ? 'fill-current' : '')} />

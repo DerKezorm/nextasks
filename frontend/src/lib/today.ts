@@ -9,6 +9,7 @@ import type { Reminder } from '../sync/types'
 import type { View } from '../sync/view'
 import { byPosition } from '../sync/position'
 import { copyId } from '../sync/complete'
+import { isSharedList } from './shared'
 
 /** Ticked off today (in the browser's day). */
 export function doneToday(reminder: Pick<Reminder, 'completed_at'>, today: string): boolean {
@@ -30,6 +31,33 @@ function openThenDone(order: (a: Reminder, b: Reminder) => number) {
   }
 }
 
+/** Whose tasks "Today" shows (issue #3): everyone's, the own, or one person's. */
+export type Who = 'all' | 'me' | number
+type Keeps = (reminder: Reminder) => boolean
+const everyone: Keeps = () => true
+
+/**
+ * Which tasks a choice keeps. One person: the tasks assigned to them. "Me": the own ones, and every task of a space
+ * nobody else shares ("Privat" included), as tasks there have no assignees and are all one's own.
+ */
+export function keepsWho(view: Pick<View, 'me' | 'membersOf' | 'list' | 'space'>, who: Who): Keeps {
+  if (who === 'all') return everyone
+  if (who === 'me') return (r) => r.assignees.includes(view.me) || !isSharedList(view, r.list_id)
+  return (r) => r.assignees.includes(who)
+}
+
+/** The others one shares a shown space with: who "Today" offers besides "All" and "Me". */
+export function sharingWith(view: Pick<View, 'me' | 'shownSpaces' | 'membersOf'>): number[] {
+  const ids = new Set<number>()
+  for (const space of view.shownSpaces) {
+    if (space.private) continue
+    const members = view.membersOf(space.id)
+    if (members.length < 2) continue
+    for (const m of members) if (m.account_id !== view.me) ids.add(m.account_id)
+  }
+  return [...ids]
+}
+
 export interface TodayCards {
   overdue: Reminder[]
   timed: Reminder[]
@@ -40,8 +68,8 @@ export interface TodayCards {
   open: number
 }
 
-export function todayCards(view: View, today: string): TodayCards {
-  const all = view.visible.filter((r) => ofToday(r, today))
+export function todayCards(view: View, today: string, keep: Keeps = everyone): TodayCards {
+  const all = view.visible.filter((r) => ofToday(r, today) && keep(r))
   const overdue = all.filter((r) => r.due_date! < today).sort(openThenDone(byDue))
   // The timeline keeps the order of the clock, done or not.
   const timed = all.filter((r) => r.due_date === today && r.due_time).sort((a, b) => (a.due_time! < b.due_time! ? -1 : a.due_time! > b.due_time! ? 1 : byPosition(a, b)))
@@ -73,8 +101,8 @@ export interface BandDay {
 }
 
 /** The seven days from today: open tasks per day (subtasks count, as in "Scheduled"). */
-export function weekBand(view: View, today: string): BandDay[] {
-  const open = view.visible.filter((r) => !r.completed_at && r.due_date).sort(byDue)
+export function weekBand(view: View, today: string, keep: Keeps = everyone): BandDay[] {
+  const open = view.visible.filter((r) => !r.completed_at && r.due_date && keep(r)).sort(byDue)
   return Array.from({ length: 7 }, (_, n) => {
     const day = addDays(today, n)
     const items = open.filter((r) => r.due_date === day)
@@ -86,8 +114,8 @@ export function weekBand(view: View, today: string): BandDay[] {
 }
 
 /** Open tasks due on `day` (top-level), as the list sorts them. */
-export function dueOn(view: View, day: string): Reminder[] {
-  const items = view.visible.filter((r) => !r.completed_at && r.due_date === day).sort(byDue)
+export function dueOn(view: View, day: string, keep: Keeps = everyone): Reminder[] {
+  const items = view.visible.filter((r) => !r.completed_at && r.due_date === day && keep(r)).sort(byDue)
   return topRows(items, items)
 }
 

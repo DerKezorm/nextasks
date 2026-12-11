@@ -212,6 +212,54 @@ describe('Today', () => {
     expect(row(anytime, 'Birthday party')!.querySelector('[data-testid="row-parent"]')).toBeNull()
   })
 
+  it('names the parent in the head of a subtask\'s detail; a click opens the parent there (issue #3)', async () => {
+    const { server, home } = smallWorld()
+    const move = server.addReminder(home, 'Plan the move')
+    const movers = server.addReminder(home, 'Call the movers', { due_date: today, parent_id: move })
+    const page = await mount(server, `/today?reminder=${movers}`)
+    const parent = page.querySelector<HTMLElement>('[data-testid="detail"] [data-testid="detail-parent"]')!
+    expect(parent.textContent).toBe('Plan the move')
+    expect(parent.getAttribute('aria-label')).toBe('Open the parent task “Plan the move”')
+    await click(parent)
+    expect(where.path).toContain(`reminder=${move}`)
+    expect(page.querySelector('[data-testid="detail"] [data-testid="detail-parent"]')).toBeNull()
+  })
+
+  it('shows all, my own or one person\'s tasks, kept on the device; alone it offers no choice (issue #3)', async () => {
+    const { server, home, privateList, robin, alex } = smallWorld()
+    server.addReminder(home, 'For me', { due_date: today, assignees: [robin] })
+    server.addReminder(home, 'For Alex', { due_date: today, assignees: [alex] })
+    server.addReminder(home, 'For both', { due_date: addDays(today, -1), assignees: [robin, alex] })
+    server.addReminder(home, 'For nobody', { due_date: today })
+    server.addReminder(privateList, 'Private errand', { due_date: today })
+    server.addReminder(home, 'Alex tomorrow', { due_date: tomorrow, assignees: [alex] })
+    let page = await mount(server, '/today')
+    const shown = () => [...page.querySelectorAll('[data-testid^="card-"] [data-reminder]')].map((r) => r.getAttribute('aria-label')).sort()
+    const choice = (name: string) => [...page.querySelectorAll<HTMLElement>('[data-testid="today-who"] [role="radio"]')].find((b) => b.getAttribute('aria-label') === name)!
+    expect([...page.querySelectorAll('[data-testid="today-who"] [role="radio"]')].map((b) => b.getAttribute('aria-label'))).toEqual(['All', 'Mine', 'Alex'])
+    expect(shown()).toEqual(['For Alex', 'For both', 'For me', 'For nobody', 'Private errand'])
+    // Mine: assigned to me, and everything of a space nobody else shares ("Privat" has no assignees).
+    await click(choice('Mine'))
+    expect(choice('Mine').getAttribute('aria-checked')).toBe('true')
+    expect(shown()).toEqual(['For both', 'For me', 'Private errand'])
+    await click(choice('Alex'))
+    expect(shown()).toEqual(['For Alex', 'For both'])
+    expect(page.querySelector('[data-testid="today-rail"]')?.textContent).toContain('Alex tomorrow')
+    // The choice stays on this device.
+    await unmount()
+    page = await mount(server, '/today')
+    expect(shown()).toEqual(['For Alex', 'For both'])
+    await click(choice('All'))
+    expect(shown()).toHaveLength(5)
+    await unmount()
+
+    const solo = new FakeServer()
+    const sam = solo.addAccount('Sam')
+    solo.session = sam
+    page = await mount(solo, '/today')
+    expect(page.querySelector('[data-testid="today-who"]')).toBeNull()
+  })
+
   it('says so quietly once nothing is left, with what tomorrow brings', async () => {
     const { server, home } = smallWorld()
     server.addReminder(home, 'Done early', { due_date: today, completed_at: new Date().toISOString(), completed_by: 1 })

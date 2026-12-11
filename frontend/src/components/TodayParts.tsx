@@ -12,7 +12,7 @@ import { moveToDay } from '../lib/actions'
 import { DRAG_REMINDER, draggedReminder, dragging } from '../lib/drag'
 import { FOCUS_MOST, type Focus } from '../lib/focus'
 import { colorOf } from '../lib/color'
-import type { BandDay } from '../lib/today'
+import type { BandDay, Who } from '../lib/today'
 import type { TodayStats } from '../lib/todayStats'
 import { useEngine, useView } from '../state/sync'
 import { addDays } from '../sync/repeat'
@@ -344,5 +344,34 @@ export function TomorrowCard({ items, tomorrow }: { items: Reminder[]; tomorrow:
         </button>
       )}
     </RailCard>
+  )
+}
+
+/** Whose tasks the page shows (issue #3): "All", "Me" and everyone one shares a space with. Only where others share. */
+export function WhoSwitch({ who, people, onChoose }: { who: Who; people: number[]; onChoose: (who: Who) => void }) {
+  const { t } = useTranslation()
+  const view = useView()
+  const choices: { who: Who; label: string }[] = [
+    { who: 'all', label: t('today.who.all') },
+    { who: 'me', label: t('today.who.me') },
+    ...people.map((id) => ({ who: id, label: personName(view.people.get(id), t) })).sort((a, b) => a.label.localeCompare(b.label)),
+  ]
+  return (
+    <div className="mb-4 flex w-fit max-w-full flex-wrap rounded-[9px] border border-ink-700 bg-ink-850 p-[3px]" role="radiogroup" aria-label={t('today.who.label')} data-testid="today-who">
+      {choices.map((c) => (
+        <button
+          key={String(c.who)}
+          type="button"
+          role="radio"
+          aria-checked={who === c.who}
+          aria-label={c.label}
+          onClick={() => onChoose(c.who)}
+          className={'inline-flex items-center gap-1.5 rounded-[7px] px-3 py-[5px] text-[13px] ' + (who === c.who ? 'nt-chosen font-semibold' : 'text-mist-500 hover:text-mist-100')}
+        >
+          {typeof c.who === 'number' && <PersonAvatar person={view.people.get(c.who)} id={c.who} className="h-[18px] w-[18px] text-[9px]" />}
+          {c.label}
+        </button>
+      ))}
+    </div>
   )
 }
