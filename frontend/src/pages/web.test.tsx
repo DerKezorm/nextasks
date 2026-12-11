@@ -733,7 +733,8 @@ describe('lists, sections and columns', () => {
     await click(button(page, 'More about the list'))
     expect(entries().length).toBeGreaterThan(3)
     expect(entries().every((role) => role === 'menuitem' || role === 'menuitemcheckbox' || role === 'menuitemradio')).toBe(true)
-    expect(entries().filter((role) => role === 'menuitemradio')).toHaveLength(4)
+    // View (list, sections, week) and sort by (four).
+    expect(entries().filter((role) => role === 'menuitemradio')).toHaveLength(7)
     await click(button(page, 'More about the list'))
     await click([...page.querySelectorAll('button[aria-haspopup="menu"]')].find((b) => b.getAttribute('aria-label')?.startsWith('More about “')))
     expect(entries().length).toBeGreaterThan(1)
@@ -749,7 +750,7 @@ describe('lists, sections and columns', () => {
     await type(name, 'Later')
     await submit(name)
     const section = [...server.rows.values()].find((r) => r.kind === 'section' && r.data.name === 'Later')!
-    await click(button(page, 'As columns'))
+    await click(button(page, 'Sections'))
     expect(server.data('list', home)!.view).toBe('columns')
     const column = page.querySelector('section[aria-label="Later"] [role="list"]')!
     await drag(row(page, 'Mine')!, column)

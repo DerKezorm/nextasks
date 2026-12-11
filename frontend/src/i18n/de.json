@@ -637,8 +637,12 @@
     "menu": "Mehr zur Liste",
     "edit": "Name, Farbe, Symbol",
     "newSection": "Neuer Abschnitt",
-    "asColumns": "Als Spalten",
-    "asList": "Als Liste",
+    "look": {
+      "title": "Ansicht",
+      "list": "Liste",
+      "columns": "Abschnitte",
+      "week": "Woche"
+    },
     "showDone": "Erledigte zeigen",
     "hideDone": "Erledigte ausblenden",
     "sortBy": "Sortieren nach",
@@ -668,6 +672,14 @@
     "deleteSectionTitle": "Abschnitt „{{name}}“ löschen?",
     "deleteSectionText": "Der Abschnitt wird endgültig gelöscht. Seine Aufgaben bleiben in der Liste, ohne Abschnitt.",
     "emptyShared": "Was du hier einträgst, sehen alle in „{{space}}“. Schreib die erste Aufgabe unten in die Zeile."
+  },
+  "week": {
+    "late": "Überfällig",
+    "undated": "Ohne Termin",
+    "allToday": "Alle auf heute",
+    "newUndated": "Neue Aufgabe ohne Termin",
+    "fold": "Zuklappen",
+    "unfold": "Aufklappen"
   },
   "reminder": {
     "new": "Neue Aufgabe",

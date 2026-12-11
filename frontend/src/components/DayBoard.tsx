@@ -11,9 +11,10 @@ import { ChevronLeft, ChevronRight, Clock, Columns3, List as ListIcon, ListTree,
 import { createElement, useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { moveToDay, trashReminder } from '../lib/actions'
+import { moveToDay, trashReminder, type Spot } from '../lib/actions'
+import { useClock } from '../lib/clock'
 import { dayColumns, type DayPaging, type ScheduledLook } from '../lib/dayColumns'
-import { dayLabel, dueLabel, localTime, longDay, overdue } from '../lib/due'
+import { dayLabel, dueLabel, localTime, longDay, overdue, relativeDue } from '../lib/due'
 import { dragging, draggedReminder, DRAG_REMINDER } from '../lib/drag'
 import { isSharedList } from '../lib/shared'
 import { useEngine, useView } from '../state/sync'
@@ -97,8 +98,12 @@ function typing(target: EventTarget | null): boolean {
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
 }
 
-/** The columns themselves. `items`: the open tasks with a date, sorted as the list sorts them. */
-export function DayBoard({ items, today, paging }: { items: Reminder[]; today: string; paging: DayPaging }) {
+/**
+ * The columns themselves. `items`: the open tasks with a date, sorted as the list sorts them. For one list (its week):
+ * `spot` is where "+" on a day puts a task, `inList` leaves the list's name off the cards, `minColumn` keeps the
+ * columns that wide (the box scrolls sideways when the window is narrower).
+ */
+export function DayBoard({ items, today, paging, spot = null, inList = false, minColumn = 0 }: { items: Reminder[]; today: string; paging: DayPaging; spot?: Spot | null; inList?: boolean; minColumn?: number }) {
   const { t, i18n } = useTranslation()
   const board = useRef<HTMLDivElement | null>(null)
   const { overdue: late, days } = dayColumns(items, today, paging.start, paging.count)
@@ -131,22 +136,24 @@ export function DayBoard({ items, today, paging }: { items: Reminder[]; today: s
   )
 
   return (
-    <div className="nt-scroll -mx-4 min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:-mx-7 sm:px-7">
+    <div className={'nt-scroll -mx-4 min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:-mx-7 sm:px-7 ' + (minColumn ? 'overflow-x-auto' : '')}>
       {/* The columns stretch to the longest one, so every head stays at the top of the box while the days scroll. */}
-      <div ref={setBoard} className="grid gap-3" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }} data-testid="day-board">
-        {late && <DayColumnView day={null} items={late} today={today} label={t('tiles.overdue')} />}
+      <div ref={setBoard} className="grid gap-3" style={{ gridTemplateColumns: `repeat(${columns}, minmax(${minColumn}px, 1fr))` }} data-testid="day-board">
+        {late && <DayColumnView day={null} items={late} today={today} label={t('tiles.overdue')} spot={spot} inList={inList} />}
         {days.map(({ day, items: group }) => (
-          <DayColumnView key={day} day={day} items={group} today={today} label={longDay(day, i18n.language)} />
+          <DayColumnView key={day} day={day} items={group} today={today} label={longDay(day, i18n.language)} spot={spot} inList={inList} />
         ))}
       </div>
     </div>
   )
 }
 
-/** The head of a day: "Today", "Tomorrow" or the weekday, below the date; the number on the right. */
+/** The head of a day: "Today", "Tomorrow" or the weekday, below the date and how far off it is; the number on the right. */
 function DayHead({ day, today, count }: { day: string | null; today: string; count: number }) {
   const { t, i18n } = useTranslation()
+  const now = useClock()
   const language = i18n.language
+  const far = day ? relativeDue({ due_date: day, due_time: null }, now, language) : ''
   let word: string
   let date: string | null = null
   if (!day) word = t('tiles.overdue')
@@ -168,13 +175,22 @@ function DayHead({ day, today, count }: { day: string | null; today: string; cou
           {count}
         </span>
       </div>
-      {date && <p className={'mt-0.5 truncate text-[13px] font-semibold ' + (isToday ? 'text-accent-400' : 'text-mist-200')}>{date}</p>}
+      {date && (
+        <p className="mt-0.5 flex items-baseline gap-1.5">
+          <span className={'min-w-0 truncate text-[13px] font-semibold ' + (isToday ? 'text-accent-400' : 'text-mist-200')}>{date}</span>
+          {far && (
+            <span className="ml-auto shrink-0 text-[11px] text-mist-600" data-testid="day-far">
+              {far}
+            </span>
+          )}
+        </p>
+      )}
     </header>
   )
 }
 
 /** One column: its head, its cards (a subtask in its task's card when both are on the day), "+" at the foot. */
-function DayColumnView({ day, items, today, label }: { day: string | null; items: Reminder[]; today: string; label: string }) {
+function DayColumnView({ day, items, today, label, spot, inList }: { day: string | null; items: Reminder[]; today: string; label: string; spot: Spot | null; inList: boolean }) {
   const engine = useEngine()
   const view = useView()
   const [over, setOver] = useState(false)
@@ -230,22 +246,22 @@ function DayColumnView({ day, items, today, label }: { day: string | null; items
       <div role="list" className="flex min-h-10 flex-col gap-1.5">
         {tops.map((reminder) => (
           <div key={reminder.id} className="nt-card overflow-hidden">
-            <DayCard reminder={reminder} today={today} lateColumn={!day} />
+            <DayCard reminder={reminder} today={today} lateColumn={!day} inList={inList} />
             {items
               .filter((c) => c.parent_id === reminder.id)
               .map((child) => (
-                <DayCard key={child.id} reminder={child} today={today} lateColumn={!day} sub />
+                <DayCard key={child.id} reminder={child} today={today} lateColumn={!day} inList={inList} sub />
               ))}
           </div>
         ))}
       </div>
-      {day && <AddOnDay day={day} />}
+      {day && <AddOnDay day={day} spot={spot} />}
     </section>
   )
 }
 
 /** "+" at the foot of a day: the quick entry with that date, as the line under the list. */
-function AddOnDay({ day }: { day: string }) {
+function AddOnDay({ day, spot }: { day: string; spot: Spot | null }) {
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -276,7 +292,7 @@ function AddOnDay({ day }: { day: string }) {
       }}
       onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}
     >
-      <QuickEntry spot={null} register={false} label={t('tiles.addOn', { day: when })} defaults={{ due_date: day, due_time: null, repeat: null, repeat_from: 'due' }} />
+      <QuickEntry spot={spot} register={false} label={t('tiles.addOn', { day: when })} defaults={{ due_date: day, due_time: null, repeat: null, repeat_from: 'due' }} />
     </div>
   )
 }
@@ -290,7 +306,7 @@ function stepInColumn(from: HTMLElement, by: number): void {
 }
 
 /** A task as a small card: the same parts as a row of the list, closer together. */
-function DayCard({ reminder, today, lateColumn, sub = false }: { reminder: Reminder; today: string; lateColumn: boolean; sub?: boolean }) {
+function DayCard({ reminder, today, lateColumn, inList = false, sub = false }: { reminder: Reminder; today: string; lateColumn: boolean; inList?: boolean; sub?: boolean }) {
   const { t, i18n } = useTranslation()
   const engine = useEngine()
   const view = useView()
@@ -366,7 +382,7 @@ function DayCard({ reminder, today, lateColumn, sub = false }: { reminder: Remin
                 {subtasks.filter((c) => c.completed_at).length}/{subtasks.length}
               </span>
             )}
-            {!sub && list && (
+            {!sub && !inList && list && (
               <span className="inline-flex min-w-0 items-center gap-1">
                 <Mark color={list.color} icon={list.icon} size={12} /> <span className="truncate">{list.name}</span>
               </span>

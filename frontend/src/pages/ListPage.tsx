@@ -9,12 +9,14 @@
  * now, a click adds it into the section it stood in last; a new task without a section goes there by its title.
  * With the done tasks shown, a slim bar in the list's colour says how many of all are done.
  */
-import { ArrowUpDown, Bell, Check, Columns3, Copy, Eye, EyeOff, List as ListIcon, ListChecks, MoreHorizontal, Pencil, Plus, RotateCcw, Trash2, Users, type LucideIcon } from 'lucide-react'
+import { ArrowUpDown, Bell, CalendarDays, Check, Columns3, Copy, Eye, EyeOff, List as ListIcon, ListChecks, MoreHorizontal, Pencil, Plus, RotateCcw, Trash2, Users, type LucideIcon } from 'lucide-react'
 import { createElement, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 
 import { useContextMenu, type MenuItems } from '../components/ContextMenu'
+import { DayBoard, DayNav } from '../components/DayBoard'
+import { WeekBand } from '../components/WeekBand'
 import { PageHead } from '../components/PageHead'
 import { Popover } from '../components/Popover'
 import { QuickEntry, type ShopHelp } from '../components/QuickEntry'
@@ -26,7 +28,10 @@ import { clearCompleted, createSection, moveSection, setPref, type Spot } from '
 import { QuietEmpty } from '../components/EmptyState'
 import { MarkTile } from '../components/Mark'
 import { NotFound } from '../components/NotFound'
+import { useClock } from '../lib/clock'
 import { localDay } from '../lib/due'
+import { LOOKS, useListLook, weekParts, WEEK_DAY_MIN, WEEK_DAYS, type ListLook } from '../lib/listWeek'
+import { usePhone } from '../lib/phone'
 import { byListSort, SORTS } from '../lib/listSort'
 import { colorOf } from '../lib/color'
 import { isShared } from '../lib/shared'
@@ -77,10 +82,18 @@ function ListBody({ list }: { list: List }) {
       calm: true,
       run: () => reopenAll(engine, view, list.id, (count) => t('templates.reopen.done', { count })),
     })
-  const switchView = () => engine.put('list', list.id, { view: list.view === 'list' ? 'columns' : 'list' })
+  const phone = usePhone()
+  const [chosen, setLook] = useListLook(list)
+  // A phone has no room for seven days: it shows the list's own look.
+  const look: ListLook = phone && chosen === 'week' ? (list.view === 'columns' ? 'columns' : 'list') : chosen
+  const now = useClock()
+  const today = localDay(now)
+  const [weekStart, setWeekStart] = useState(0)
+  const paging = { start: weekStart, count: WEEK_DAYS, setStart: setWeekStart, measure: () => {} }
+  const parts = look === 'week' ? weekParts(view, list.id, today) : null
   const target = { spot: { list_id: list.id, section_id: null, parent_id: null }, defaults: {} }
   const symbol = (icon: LucideIcon) => createElement(icon, { className: 'h-4 w-4', strokeWidth: 1.8, 'aria-hidden': true })
-  const board = list.view === 'columns'
+  const board = look !== 'list'
   const empty = !sections.length && !loose.length
 
   return (
@@ -88,9 +101,8 @@ function ListBody({ list }: { list: List }) {
     <main className={'min-w-0 flex-1 ' + (board ? 'flex flex-col overflow-hidden' : 'nt-scroll overflow-y-auto')} aria-labelledby="list-title">
       <div className={'px-4 py-5 sm:px-7 sm:py-6 ' + (board ? 'flex min-h-0 flex-1 flex-col pb-0 sm:pb-0' : '')}>
         <PageHead id="list-title" target={target} title={list.name} count={t('list.open', { count: open })} sub={space?.name} icon={<MarkTile color={list.color} icon={list.icon} />}>
-          <button type="button" className="nt-icon-btn hidden sm:inline-flex" onClick={switchView} aria-label={t(list.view === 'list' ? 'list.asColumns' : 'list.asList')} title={t(list.view === 'list' ? 'list.asColumns' : 'list.asList')}>
-            {symbol(list.view === 'list' ? Columns3 : ListIcon)}
-          </button>
+          {parts && <DayNav items={parts.dated} today={today} paging={paging} />}
+          <LookSwitch look={look} onLook={setLook} phone={phone} />
           <Popover label={t('list.menu')} button={<MoreHorizontal className="h-4 w-4" />} className="nt-icon-btn">
             {(close) => (
               <>
@@ -101,9 +113,16 @@ function ListBody({ list }: { list: List }) {
                   {symbol(Plus)} {t('list.newSection')}
                 </button>
                 <div className="nt-menu-line" role="separator" />
-                <button type="button" className="nt-menu-item" role="menuitem" onClick={() => (close(), switchView())}>
-                  {symbol(list.view === 'list' ? Columns3 : ListIcon)} {t(list.view === 'list' ? 'list.asColumns' : 'list.asList')}
-                </button>
+                <div role="group" aria-label={t('list.look.title')}>
+                  <p aria-hidden className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-[0.06em] text-mist-600 uppercase">{t('list.look.title')}</p>
+                  {LOOKS.filter((choice) => !phone || choice !== 'week').map((choice) => (
+                    <button key={choice} type="button" className="nt-menu-item" role="menuitemradio" aria-checked={look === choice} data-testid={`list-look-${choice}`} onClick={() => (close(), look !== choice && setLook(choice))}>
+                      {symbol(LOOK_ICONS[choice])} <span className="min-w-0 flex-1">{t(`list.look.${choice}`)}</span>
+                      <Check className={'h-4 w-4 shrink-0 text-accent-400 ' + (look === choice ? '' : 'invisible')} aria-hidden />
+                    </button>
+                  ))}
+                </div>
+                <div className="nt-menu-line" role="separator" />
                 <button type="button" className="nt-menu-item" role="menuitem" onClick={() => (close(), setPref(engine, list.id, { show_completed: !showDone }))}>
                   {symbol(showDone ? EyeOff : Eye)} {t(showDone ? 'list.hideDone' : 'list.showDone')}
                 </button>
@@ -156,7 +175,12 @@ function ListBody({ list }: { list: List }) {
 
         {showDone && <Progress list={list} onClear={() => clearCompleted(engine, view, list.id, (count) => t('list.cleared', { count }))} />}
 
-        {board ? (
+        {parts ? (
+          <>
+            <WeekBand late={parts.late} undated={parts.undated} today={today} spot={target.spot} />
+            <DayBoard items={parts.dated} today={today} paging={paging} spot={target.spot} inList minColumn={WEEK_DAY_MIN} />
+          </>
+        ) : board ? (
           <>
             {shop.often.length > 0 && (
               <div className="nt-group mb-3">
@@ -384,6 +408,35 @@ function Columns({ list, sections, top, loose, showDone, sorted, shop }: { list:
 
             </div>
           </section>
+        )
+      })}
+    </div>
+  )
+}
+
+const LOOK_ICONS: Record<ListLook, LucideIcon> = { list: ListIcon, columns: Columns3, week: CalendarDays }
+
+/** List · Sections · Week in the head; a phone has the menu only. */
+function LookSwitch({ look, onLook, phone }: { look: ListLook; onLook: (look: ListLook) => void; phone: boolean }) {
+  const { t } = useTranslation()
+  if (phone) return null
+  return (
+    <div role="radiogroup" aria-label={t('list.look.title')} className="mr-1 flex items-center gap-0.5 rounded-[9px] border border-ink-700 bg-ink-850 p-[3px]" data-testid="list-look">
+      {LOOKS.map((choice) => {
+        const on = look === choice
+        return (
+          <button
+            key={choice}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            title={t(`list.look.${choice}`)}
+            onClick={() => !on && onLook(choice)}
+            className={'flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[13px] ' + (on ? 'bg-accent-wash font-semibold text-accent-300' : 'text-mist-500 hover:bg-ink-800 hover:text-mist-100')}
+          >
+            {createElement(LOOK_ICONS[choice], { className: 'h-3.5 w-3.5', strokeWidth: 2, 'aria-hidden': true })}
+            <span className="hidden lg:inline">{t(`list.look.${choice}`)}</span>
+          </button>
         )
       })}
     </div>

@@ -11,7 +11,9 @@ import { deleteFilter, dueChange, moveList, moveReminder, setFilterHidden, setPr
 import { assign } from '../lib/assign'
 import { copyText } from '../lib/copy'
 import { localDay } from '../lib/due'
+import { LOOKS, useListLook } from '../lib/listWeek'
 import { SORTS } from '../lib/listSort'
+import { usePhone } from '../lib/phone'
 import { errorText } from '../lib/errors'
 import { useFocusOffered } from '../lib/focus'
 import { showNotice } from '../lib/notice'
@@ -144,6 +146,8 @@ export function useListMenu(list: List) {
   const shell = useShell()
   const navigate = useNavigate()
   const location = useLocation()
+  const phone = usePhone()
+  const [look, setLook] = useListLook(list)
   return useContextMenu((): MenuItems => {
     const space = view.space(list.space_id)
     const pref = view.pref(list.id)
@@ -152,7 +156,7 @@ export function useListMenu(list: List) {
       { label: t('menu.open'), icon: SquareArrowOutUpRight, run: () => navigate(`/lists/${list.id}`) },
       { label: t('menu.editList'), icon: Pencil, run: () => shell.editList(list.id) },
       'line',
-      { label: t(list.view === 'list' ? 'list.asColumns' : 'list.asList'), icon: list.view === 'list' ? Columns3 : ListIcon, run: () => engine.put('list', list.id, { view: list.view === 'list' ? 'columns' : 'list' }) },
+      { label: t('list.look.title'), icon: look === 'week' ? CalendarDays : look === 'columns' ? Columns3 : ListIcon, items: LOOKS.filter((choice) => !phone || choice !== 'week').map((choice) => ({ label: t(`list.look.${choice}`), checked: look === choice, run: () => setLook(choice) })) },
       { label: t('list.showDone'), icon: Eye, checked: pref.show_completed, run: () => setPref(engine, list.id, { show_completed: !pref.show_completed }) },
       { label: t('list.sortBy'), icon: ArrowUpDown, items: SORTS.map((choice) => ({ label: t(`list.sort.${choice}`), checked: (pref.sort ?? 'manual') === choice, run: () => setPref(engine, list.id, { sort: choice }) })) },
       space && !space.private && { label: t('list.notifyOn'), icon: Bell, checked: pref.notify_changes, run: () => setPref(engine, list.id, { notify_changes: !pref.notify_changes }) },

@@ -637,8 +637,12 @@
     "menu": "More about the list",
     "edit": "Name, colour, symbol",
     "newSection": "New section",
-    "asColumns": "As columns",
-    "asList": "As list",
+    "look": {
+      "title": "View",
+      "list": "List",
+      "columns": "Sections",
+      "week": "Week"
+    },
     "showDone": "Show completed",
     "hideDone": "Hide completed",
     "sortBy": "Sort by",
@@ -668,6 +672,14 @@
     "deleteSectionTitle": "Delete the section “{{name}}”?",
     "deleteSectionText": "The section is deleted for good. Its tasks stay in the list, without a section.",
     "emptyShared": "Everyone in “{{space}}” sees what you add here. Type the first task in the line below."
+  },
+  "week": {
+    "late": "Overdue",
+    "undated": "No date",
+    "allToday": "All to today",
+    "newUndated": "New task without a date",
+    "fold": "Fold",
+    "unfold": "Unfold"
   },
   "reminder": {
     "new": "New task",
