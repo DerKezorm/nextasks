@@ -2,7 +2,7 @@
  * What the context menu offers on a task, a list, a space and an own filter: the actions the web has elsewhere already (the "…"
  * menus, the detail, the dialogs), nothing the server could not do. A member sees no manager's entries.
  */
-import { ArrowUpDown, Bell, Bookmark, CalendarDays, Check, ChevronsUp, Columns3, Eye, EyeOff, FolderInput, FolderPlus, Link2, List as ListIcon, ListPlus, ListTree, LogOut, PanelRightOpen, Pencil, RotateCcw, SquareArrowOutUpRight, Star, Trash2, Users } from 'lucide-react'
+import { ArrowUpDown, Bell, Bookmark, CalendarDays, Check, ChevronsUp, Columns3, Eye, EyeOff, FolderInput, FolderPlus, Link2, List as ListIcon, ListPlus, ListTree, LogOut, PanelRightOpen, Pencil, RotateCcw, SkipForward, SquareArrowOutUpRight, Star, Trash2, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 
@@ -10,7 +10,7 @@ import { ApiError } from '../api/client'
 import { deleteFilter, dueChange, moveList, moveReminder, setFilterHidden, setPref, setSpaceHidden, siblingsAt, trashReminder } from '../lib/actions'
 import { assign } from '../lib/assign'
 import { copyText } from '../lib/copy'
-import { localDay } from '../lib/due'
+import { dayLabel, localDay } from '../lib/due'
 import { LOOKS, useListLook } from '../lib/listWeek'
 import { SORTS } from '../lib/listSort'
 import { usePhone } from '../lib/phone'
@@ -18,6 +18,7 @@ import { errorText } from '../lib/errors'
 import { useFocusOffered } from '../lib/focus'
 import { showNotice } from '../lib/notice'
 import { assignable } from '../lib/shared'
+import { skipFields, skipReminder } from '../lib/skip'
 import { parkReminder, SOMEDAY_ICON } from '../lib/someday'
 import { colorOf } from '../lib/color'
 import { useEngine, useView } from '../state/sync'
@@ -51,7 +52,7 @@ const wide = () => typeof window.matchMedia !== 'function' || window.matchMedia(
 
 /** The menu of a task: in a list, a collection, the search, on the board, as a subtask. */
 export function useTaskMenu(reminder: Reminder) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const engine = useEngine()
   const view = useView()
   const shell = useShell()
@@ -71,6 +72,8 @@ export function useTaskMenu(reminder: Reminder) {
       wide() && { label: t(shell.pane === id ? 'menu.hideInPane' : 'menu.showInPane'), icon: PanelRightOpen, run: () => shell.togglePane(id) },
       'line',
       { label: t(reminder.completed_at ? 'menu.reopen' : 'menu.complete'), icon: Check, keys: 'X', run: () => engine.toggle(id) },
+      // A repeating task: on to its next date without being done (issue #6).
+      skipFields(reminder, today) && { label: t('menu.skip'), icon: SkipForward, run: () => skipReminder(engine, reminder, today, (title, next) => t('reminder.skipped', { title, date: dayLabel(next, today, i18n.language, t) })) },
       { label: t(reminder.flagged ? 'menu.unmark' : 'menu.mark'), icon: Bookmark, keys: 'F', run: () => put({ flagged: !reminder.flagged }) },
       // The focus of the day, on "Today" only.
       focus?.ready && !reminder.completed_at && { label: t(focus.has(id) ? 'today.focus.remove' : focus.full ? 'today.focus.full' : 'today.focus.add'), icon: Star, checked: focus.has(id), disabled: !focus.has(id) && focus.full, run: () => focus.toggle(id) },

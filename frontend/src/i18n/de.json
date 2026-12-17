@@ -697,7 +697,8 @@
     "paneToggleFor": "Details zu „{{title}}“ in der Seitenleiste ein-/ausblenden",
     "hasNote": "hat eine Notiz",
     "subtaskOf": "Unteraufgabe von „{{title}}“",
-    "trashed": "„{{title}}“ liegt im Papierkorb."
+    "trashed": "„{{title}}“ liegt im Papierkorb.",
+    "skipped": "„{{title}}“ übersprungen, nächster Termin: {{date}}"
   },
   "quick": {
     "placeholder": "Neue Aufgabe, z. B. „Milch morgen 9 Uhr #einkauf !!“",
@@ -762,7 +763,8 @@
     "notesLeft_other": "Noch {{count}} Zeichen frei",
     "picture": "Bild",
     "pictureRemoved": "Bild entfernt",
-    "notesTooLong": "Die Notiz ist länger als {{max}} Zeichen und wird so nicht gespeichert."
+    "notesTooLong": "Die Notiz ist länger als {{max}} Zeichen und wird so nicht gespeichert.",
+    "skip": "Diesmal überspringen, nächster Termin: {{date}}"
   },
   "repeat": {
     "title": "Wiederholen",
@@ -977,7 +979,8 @@
     "deleteSection": "Abschnitt löschen",
     "editList": "Name, Farbe, Symbol …",
     "editSpace": "Name, Farbe, Symbol …",
-    "editFilter": "Name, Bedingungen …"
+    "editFilter": "Name, Bedingungen …",
+    "skip": "Diesmal überspringen"
   },
   "notes": {
     "tools": "Formatieren",
@@ -1286,7 +1289,8 @@
       "movedAway": "{{name}} hat sie in eine andere Liste verschoben",
       "renamed": "{{name}} hat sie in „{{title}}“ umbenannt",
       "changed": "{{name}} hat sie geändert",
-      "viaMcp": "MCP · {{key}}"
+      "viaMcp": "MCP · {{key}}",
+      "skipped": "{{name}} hat sie für {{date}} übersprungen"
     },
     "notify": {
       "comment": "Jemand kommentiert eine Aufgabe, die ich angelegt habe oder für die ich zuständig bin",

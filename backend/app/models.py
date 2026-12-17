@@ -613,7 +613,7 @@ class TaskEvent(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     reminder_id: Mapped[str] = mapped_column(ForeignKey("reminders.id", ondelete="CASCADE"), index=True)
     actor_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    #: ``created``, ``completion``, ``occurrence``, ``due``, ``assignees``, ``priority``, ``list``, ``title``.
+    #: ``created``, ``completion``, ``occurrence``, ``skip``, ``due``, ``assignees``, ``priority``, ``list``, ``title``.
     field: Mapped[str] = mapped_column(String(16))
     old: Mapped[Any] = mapped_column(JSON, nullable=True)
     new: Mapped[Any] = mapped_column(JSON, nullable=True)

@@ -1,8 +1,8 @@
 /**
  * "History" in the detail of a task of a shared space: its comments (who with picture, when, the text with its line
  * breaks, links and highlighted mentions, optionally a picture) and, between them in grey, what happened to the task
- * (made, done, date, assignees, priority, list, title; one person's changes of a field within ten minutes are one
- * line on the server). Below a field to write: Enter sends, Shift+Enter breaks the line, `@` offers the people of the
+ * (made, done, skipped, date, assignees, priority, list, title; one person's changes of a field within ten minutes are
+ * one line on the server). Below a field to write: Enter sends, Shift+Enter breaks the line, `@` offers the people of the
  * space. Own comments can be changed for a day and removed at any time; a manager of the space removes any.
  */
 import { Check, ImagePlus, MessageCircle, MoreHorizontal, Pencil, SendHorizontal, Trash2, X } from 'lucide-react'
@@ -102,6 +102,8 @@ function useEventLine(): (event: TaskEvent) => string {
         return t(value ? 'comments.event.completed' : 'comments.event.reopened', { name })
       case 'occurrence':
         return t('comments.event.occurrence', { name, date: day(String(value)) })
+      case 'skip':
+        return t('comments.event.skipped', { name, date: day(String(value)) })
       case 'due': {
         const due = (value ?? {}) as { due_date?: string | null; due_time?: string | null }
         if (!due.due_date) return t('comments.event.dueRemoved', { name })

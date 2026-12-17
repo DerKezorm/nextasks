@@ -8,14 +8,15 @@
  *
  * With `draft` it shows a task that does not exist yet ("+ New task"): nothing is made until it has a title.
  */
-import { Bookmark, CalendarDays, ChevronRight, ChevronsUp, Clock, Download, FolderInput, Hash, Link2, ListTree, MapPin, Paperclip, Repeat, Trash2, Users, X, type LucideIcon } from 'lucide-react'
+import { Bookmark, CalendarDays, ChevronRight, ChevronsUp, Clock, Download, FolderInput, Hash, Link2, ListTree, MapPin, Paperclip, Repeat, SkipForward, Trash2, Users, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { createReminder, dueChange, moveReminder, siblingsAt, trashReminder, type Spot } from '../lib/actions'
 import { assign } from '../lib/assign'
-import { describeRule, localDay } from '../lib/due'
+import { dayLabel, describeRule, localDay } from '../lib/due'
 import { picturedIn } from '../lib/notes'
+import { skipFields, skipReminder } from '../lib/skip'
 import { isShared } from '../lib/shared'
 import { moment } from '../lib/time'
 import { useEngine, useView } from '../state/sync'
@@ -343,7 +344,26 @@ export function DetailPane({ reminder, mode = 'popup', draft }: { reminder: Remi
                 {describeRule(reminder.repeat, reminder.repeat_from, i18n.language, t) ?? t('repeat.never')}
               </button>
             }
-          />
+          >
+            {(() => {
+              // "Skip this time" (issue #6): on to the next date by the rule, without being done.
+              const today = localDay()
+              const next = skipFields(reminder, today)
+              if (!next) return null
+              const say = (day: string) => dayLabel(day, today, i18n.language, t)
+              return (
+                <button
+                  type="button"
+                  className="nt-btn-quiet -ml-2 flex items-center gap-1.5 text-xs"
+                  onClick={() => skipReminder(engine, reminder, today, (title, date) => t('reminder.skipped', { title, date: say(date) }))}
+                  data-testid="skip"
+                >
+                  <SkipForward className="h-3.5 w-3.5" aria-hidden />
+                  {t('detail.skip', { date: say(next.due_date as string) })}
+                </button>
+              )
+            })()}
+          </Row>
 
           {reminder.location && (
             <Row

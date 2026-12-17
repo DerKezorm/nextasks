@@ -697,7 +697,8 @@
     "paneToggleFor": "Show or hide the details of “{{title}}” in the side column",
     "hasNote": "has a note",
     "subtaskOf": "Subtask of “{{title}}”",
-    "trashed": "“{{title}}” is in the trash."
+    "trashed": "“{{title}}” is in the trash.",
+    "skipped": "“{{title}}” skipped, next: {{date}}"
   },
   "quick": {
     "placeholder": "New task, e.g. “Milk tomorrow 9am #groceries !!”",
@@ -762,7 +763,8 @@
     "notesLeft_other": "{{count}} characters left",
     "picture": "Picture",
     "pictureRemoved": "Picture removed",
-    "notesTooLong": "The note is longer than {{max}} characters and is not saved like this."
+    "notesTooLong": "The note is longer than {{max}} characters and is not saved like this.",
+    "skip": "Skip this time, next: {{date}}"
   },
   "repeat": {
     "title": "Repeat",
@@ -977,7 +979,8 @@
     "deleteSection": "Delete section",
     "editList": "Name, colour, symbol …",
     "editSpace": "Name, colour, symbol …",
-    "editFilter": "Name, conditions …"
+    "editFilter": "Name, conditions …",
+    "skip": "Skip this time"
   },
   "notes": {
     "tools": "Formatting",
@@ -1286,7 +1289,8 @@
       "movedAway": "{{name}} moved it to another list",
       "renamed": "{{name}} renamed it to “{{title}}”",
       "changed": "{{name}} changed it",
-      "viaMcp": "MCP · {{key}}"
+      "viaMcp": "MCP · {{key}}",
+      "skipped": "{{name}} skipped it for {{date}}"
     },
     "notify": {
       "comment": "Someone comments on a task I created or am assigned to",
