@@ -697,7 +697,8 @@
     "paneToggleFor": "Afficher ou masquer les détails de « {{title}} » dans la colonne latérale",
     "hasNote": "a une note",
     "subtaskOf": "Sous-tâche de « {{title}} »",
-    "trashed": "« {{title}} » est dans la corbeille."
+    "trashed": "« {{title}} » est dans la corbeille.",
+    "skipped": "« {{title}} » sautée, prochaine date : {{date}}"
   },
   "quick": {
     "placeholder": "Nouvelle tâche, p. ex. « Lait 18:00 #courses !! »",
@@ -762,7 +763,8 @@
     "notesLeft_other": "{{count}} caractères restants",
     "picture": "Image",
     "pictureRemoved": "Image retirée",
-    "notesTooLong": "La note dépasse {{max}} caractères et ne peut pas être enregistrée ainsi."
+    "notesTooLong": "La note dépasse {{max}} caractères et ne peut pas être enregistrée ainsi.",
+    "skip": "Sauter cette fois, prochaine date : {{date}}"
   },
   "repeat": {
     "title": "Répétition",
@@ -977,7 +979,8 @@
     "deleteSection": "Supprimer la section",
     "editList": "Nom, couleur, symbole…",
     "editSpace": "Nom, couleur, symbole…",
-    "editFilter": "Nom, conditions…"
+    "editFilter": "Nom, conditions…",
+    "skip": "Sauter cette fois"
   },
   "notes": {
     "tools": "Mise en forme",
@@ -1290,7 +1293,8 @@
       "movedAway": "{{name}} l’a déplacée vers une autre liste",
       "renamed": "{{name}} l’a renommée en « {{title}} »",
       "changed": "{{name}} l’a modifiée",
-      "viaMcp": "MCP · {{key}}"
+      "viaMcp": "MCP · {{key}}",
+      "skipped": "{{name}} l’a sautée pour le {{date}}"
     },
     "notify": {
       "comment": "Quelqu’un commente une tâche que j’ai créée ou qui m’est attribuée",
