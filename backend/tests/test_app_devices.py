@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from app.db import SessionLocal
 from app.main import app
+from app.models import Account
 from app.services import devices, settings_service
 
 from .conftest import PASSWORD, make_account
@@ -149,11 +150,16 @@ def test_six_hundred_requests_a_minute_then_wait(monkeypatch: pytest.MonkeyPatch
 
 
 def test_me_takes_the_time_zone_and_language() -> None:
-    _account, browser = person("anna")
+    account, browser = person("anna")
     answer = browser.put(f"{API}/me", json={"timezone": "Europe/Berlin", "language": "de"})
     assert answer.status_code == 200
     assert answer.json()["account"]["timezone"] == "Europe/Berlin" and answer.json()["account"]["language"] == "de"
-    wrong = browser.put(f"{API}/me", json={"timezone": "Atlantis/Nowhere", "language": "fr"})
+    french = browser.put(f"{API}/me", json={"language": "fr"})
+    assert french.status_code == 200
+    with SessionLocal() as db:
+        row = db.get(Account, account.id)
+        assert row is not None and row.language == "fr"
+    wrong = browser.put(f"{API}/me", json={"timezone": "Atlantis/Nowhere", "language": "xx"})
     assert wrong.status_code == 422 and wrong.json()["detail"]["fields"] == ["timezone", "language"]
 
 
