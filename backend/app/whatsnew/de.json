@@ -1,4 +1,23 @@
 {
+  "0.18.0": {
+    "lead": "Eine wiederkehrende Aufgabe kann jetzt einen Termin auslassen, ohne erledigt zu sein, und nextasks spricht Französisch.",
+    "sections": [
+      {
+        "title": "Diesmal überspringen",
+        "where": "Aufgabe › Wiederholen, oder das Menü einer Aufgabe",
+        "body": "Eine wiederkehrende Aufgabe hat in ihrem Menü und unter ihrer Wiederholung „Diesmal überspringen“: Die Aufgabe rückt nach ihrer Regel auf den nächsten Termin, ohne erledigt zu sein, etwa für den Müll am Feiertag oder die Pflanzen nach dem Regen. Weil niemand die Arbeit gemacht hat, bleibt dran, wer dran war. Die Rückschau zählt den Termin als übersprungen, der Verlauf sagt, wer ihn übersprungen hat, und „Rückgängig“ im Hinweis holt den Termin zurück."
+      },
+      {
+        "title": "Français",
+        "where": "Mein Konto › Profil",
+        "body": "nextasks spricht jetzt auch Französisch, jeder Text der App samt Anmeldung und Mails. Es folgt dem Browser, oder du wählst es in deinem Profil als Sprache. Danke an AlanCretel, der es übersetzt hat."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "iPhone und iPad bekommen „Diesmal überspringen“ in ihrer nächsten Version; bis dahin rückt der Termin dort von selbst mit."
+    ]
+  },
   "0.17.0": {
     "lead": "Eine Liste zeigt sich jetzt auch als Woche, und jeder Termin sagt, wie weit er weg ist.",
     "sections": [

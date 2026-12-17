@@ -1,4 +1,23 @@
 {
+  "0.18.0": {
+    "lead": "A repeating task can now skip a date without being done, and nextasks speaks French.",
+    "sections": [
+      {
+        "title": "Skip this time",
+        "where": "Task › Repeat, or the menu of a task",
+        "body": "A repeating task has “Skip this time” in its menu and below its repetition: the task moves on to its next date by its rule without being done, for the bins on a public holiday or the plants after the rain. Nobody did the work, so whoever’s turn it was keeps it. The review counts the date as skipped, the history says who skipped it, and “Undo” in the notice brings the date back."
+      },
+      {
+        "title": "Français",
+        "where": "My account › Profile",
+        "body": "nextasks now also speaks French, every text of the app including sign-in and mails. It follows the browser, or pick it as your language in your profile. Thanks to AlanCretel, who translated it."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "The iPhone and iPad get “Skip this time” in their next version; until then the date they show moves on by itself."
+    ]
+  },
   "0.17.0": {
     "lead": "A list now shows as a week, and every due date says how far off it is.",
     "sections": [
