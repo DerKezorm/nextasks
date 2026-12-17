@@ -98,5 +98,9 @@
   "0.17.0": {
     "de": "sha256-8f7IDL8hk8kp+v2RuQrGiNVQOuK1f4bf6XVawhbJXjA=",
     "en": "sha256-/OMjWsaRvKA75I3h2zcLi+y4L4zE5XMPATh4YkcgM6U="
+  },
+  "0.18.0": {
+    "de": "sha256-ZTOmffTvHuEOHKlUlbn7rp+bU7tNP3s9+BFnWAUfICk=",
+    "en": "sha256-gJ97fztEARH0fPp/m9s1UYMacHK0CGdVhtJ3stZmUHs="
   }
 }
