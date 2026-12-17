@@ -1068,7 +1068,7 @@ export class FakeServer {
       return { status: 200, body: this.oldMe(found) }
     }
     if (path === '/api/locales') {
-      const built = [['de', 'Deutsch'], ['en', 'English']].map(([code, name]) => ({ code, name, keys: this.locales.has(code) ? 1 : 0, built_in: true, own: this.locales.has(code) }))
+      const built = [['de', 'Deutsch'], ['en', 'English'], ['fr', 'Français']].map(([code, name]) => ({ code, name, keys: this.locales.has(code) ? 1 : 0, built_in: true, own: this.locales.has(code) }))
       const added = [...this.locales.entries()].filter(([code]) => code !== 'de' && code !== 'en').sort(([a], [b]) => a.localeCompare(b))
       return { status: 200, body: [...built, ...added.map(([code, entry]) => ({ code, name: entry.name, keys: Object.keys(entry.texts).length, built_in: false, own: true }))] }
     }

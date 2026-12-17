@@ -20,7 +20,7 @@ class Adapter(StandardAdapter):
     package = "app.vendor.nexsprachen"
     prefix = "/api/locales"
     also: tuple[str, ...] = ()
-    built_in: ClassVar[dict[str, str]] = {"de": "Deutsch", "en": "English"}
+    built_in: ClassVar[dict[str, str]] = {"de": "Deutsch", "en": "English", "fr": "Français"}
     public_read = True
     # The page makes the template from its English texts (as nexnotes); the server has none.
     has_template = False

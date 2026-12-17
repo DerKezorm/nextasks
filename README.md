@@ -98,7 +98,7 @@ its own, and nextasks installs from the browser as an app.*
   to download, upload and restore; a log in four levels; a check for new versions; switches for invitations, the API,
   MCP, the connections with other nex apps and the iPhone app.
 - **An API** for programs and scripts under `/api/v1`, see [For programs](#for-programs).
-- **Languages**: English and German, plus languages of your own as JSON files.
+- **Languages**: English, German and French, plus languages of your own as JSON files.
 
 The iPhone and iPad app for nextasks is in the App Store. Connect it with the QR code under
 *My account › Connections*.
@@ -265,7 +265,7 @@ working as they are.
 
 ## Languages
 
-nextasks speaks English and German and follows the browser unless an account picks a language. The operator adds
+nextasks speaks English, German and French and follows the browser unless an account picks a language. The operator adds
 more under **Settings › Server › General**: download the template, translate the texts, upload the JSON file. What
 a file leaves out shows in English.
 

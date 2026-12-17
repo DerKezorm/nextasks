@@ -35,7 +35,7 @@ def added(client: TestClient) -> list[dict[str, object]]:
             if entry["code"] not in BUILT_IN]
 
 
-BUILT_IN = ("de", "en")
+BUILT_IN = ("de", "en", "fr")
 
 
 def put(folder: Path, name: str, content: object | bytes) -> Path:
@@ -225,7 +225,7 @@ def test_the_list_keeps_what_a_caller_of_before_reads_and_names_the_built_in_lan
     listed = client.get("/api/locales").json()
     assert all({"code", "name", "keys"} <= set(entry) for entry in listed)
     assert [(entry["code"], entry["built_in"], entry["own"]) for entry in listed] == [
-        ("de", True, True), ("en", True, False), ("es", False, True)]
+        ("de", True, True), ("en", True, False), ("fr", True, False), ("es", False, True)]
     assert added(client) == [{"code": "es", "name": "Español", "keys": 3}]
 
 

@@ -1,7 +1,7 @@
 """The operator's own languages: JSON files in ``<data_dir>/locales`` (``NEXTASKS_LOCALES_DIR``), now the shared
-module ``nexsprachen`` (sprachen 1.0.0, E51). English and German ship inside the frontend; every further language is
-one file named after its code (``es.json``, ``pt-BR.json``), and a file for ``en`` or ``de`` lays its texts over the
-shipped ones. The folder stayed where it was, so files of before count as they did.
+module ``nexsprachen`` (sprachen 1.0.0, E51). English, German and French ship inside the frontend; every further
+language is one file named after its code (``es.json``, ``pt-BR.json``), and a file for ``en`` or ``de`` lays its texts
+over the shipped ones. The folder stayed where it was, so files of before count as they did.
 
 Configured here, once, when anything first imports this module; the names of before (``available``, ``load``,
 ``valid_code``, ``save``, ``remove``, ``forget``, ``MAX_BYTES`` …) come from the module unchanged.
@@ -25,7 +25,7 @@ def _folder() -> Path:
 CONFIG = nexsprachen.configure(nexsprachen.AppConfig(
     app_name="nextasks",
     folder=_folder,
-    built_in={"de": "Deutsch", "en": "English"},
+    built_in={"de": "Deutsch", "en": "English", "fr": "Français"},
     # The template comes from the page, which knows the English texts (as nexnotes).
 ))
 
