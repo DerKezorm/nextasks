@@ -1,7 +1,7 @@
 // Vorlage nexui 1.6.0
 /**
  * Every symbol and colour choice of the app is the kit's (since ui 1.6.0): `SymbolPicker`, `ColorField`,
- * `SymbolColorDialog`, `SymbolMark` and the one catalogue of 260 symbols, so every nex app picks symbols and colours the
+ * `SymbolColorDialog`, `SymbolMark` and the one catalogue of symbols, so every nex app picks symbols and colours the
  * same way, from the same symbols. Red names every file of the app that still defines a picker, a colour field or a
  * catalogue of its own (a `function`/`const` named `SymbolPicker`, `ColorField`, `SymbolColorDialog` or `findSymbols`,
  * or a `SYMBOL_GROUPS` list). A file the app keeps on purpose goes into KEPT with the reason. Copied once by

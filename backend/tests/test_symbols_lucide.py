@@ -61,7 +61,7 @@ def _stored(model: type, item_id: str) -> str:
 
 def test_the_server_knows_the_catalogue_of_the_kit_in_its_order() -> None:
     names, _was, _own = _catalogue()
-    assert len(names) == 260
+    assert len(names) == 272
     assert list(symbols.SYMBOLS) == names
 
 
