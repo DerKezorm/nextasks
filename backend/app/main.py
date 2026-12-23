@@ -85,6 +85,7 @@ from .services import (
     verbinden,
     webpush,
     whats_new,
+    widget_push,
 )
 from .services.konten_store import KontenStore
 from .vendor.nexkonten import factor as konten_factor
@@ -200,6 +201,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         tasks.append(asyncio.create_task(outbox.run_forever(stop)))
         tasks.append(asyncio.create_task(_sweep_forever(stop)))
         tasks.append(asyncio.create_task(updates.run_forever(stop)))
+        tasks.append(asyncio.create_task(widget_push.WIDGETS.run_forever(stop)))
     # The TLS context for calls outside (the sign-in providers, the push relay), read once in a thread, never in the
     # event loop: the first sign-in through a provider does not wait for it.
     threading.Thread(target=_share_tls_context, name="tls-context", daemon=True).start()

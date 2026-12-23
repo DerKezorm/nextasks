@@ -94,6 +94,11 @@ class Caller:
     def id(self) -> int:
         return int(self.account.id)
 
+    @property
+    def device(self) -> int | None:
+        """The paired device it calls with (its widgets need not hear of its own changes, ``cursor.CHANGED``)."""
+        return int(self.key[2:]) if self.key.startswith("d:") else None
+
 
 @dataclass
 class Outcome:
@@ -783,6 +788,7 @@ def apply(caller: Caller, op: dict[str, Any]) -> tuple[dict[str, Any], Events]:
     with cursor.WRITE_LOCK, SessionLocal() as db:
         db.info[history.ACTOR] = caller.id
         db.info[history.VIA] = caller.via
+        db.info[cursor.DEVICE] = caller.device
         try:
             outcome = runner(db, caller, op, events)
             db.commit()
@@ -819,6 +825,7 @@ class Together:
         self.db = SessionLocal()
         self.db.info[history.ACTOR] = self.caller.id
         self.db.info[history.VIA] = self.caller.via
+        self.db.info[cursor.DEVICE] = self.caller.device
         return self
 
     def run(self, op: dict[str, Any]) -> Outcome:

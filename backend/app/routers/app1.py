@@ -74,6 +74,7 @@ from ..services import (
     sync,
     totp,
     webpush,
+    widget_push,
 )
 from ..vendor import nexgeraete
 from ..vendor.nexgeraete import api as nexgeraete_api
@@ -300,11 +301,14 @@ def features(db: Any) -> list[str]:
     # dialog and taking a photo or video into a task the way of ``/files``; connecting only in the browser.
     # ``lucide_symbols``: symbols are lucide names for an app that sends ``X-Nex-Symbols: lucide`` (0.12.0, ui 1.6.0);
     # one that does not keeps the short names of ``symbole.json`` both ways (``services/symbols.py``).
+    # ``widget_push``: a device brings the ticket of its widgets (``PUT /widgets/push``, geraete 0.2.0); they hear when
+    # what they show changed (``services/widget_push.py``). Only while there is a relay, as ``push``.
     # ``list_sort``: a ``list_pref`` takes the field ``sort`` (contract 0.11): how this person sorts the list.
     offered = ["changes", "batch", "files", "wait", "invites", "space_prefs", "filters", "devices", "own_colors",
                "rotation", "comments", "shares", "immich", symbols.FEATURE, "list_sort"]
     if push.relay_url():
         offered.append("push")
+    offered += widget_push.WIDGETS.features()
     if webpush.ready(db):
         offered.append("webpush")
     return offered
@@ -616,6 +620,7 @@ def _save_upload(found: Caller, attachment_id: str, reminder_id: str, name: str,
     """The file under its hash and the row, under the write lock: a delete of another attachment with the same
     content cannot take the file away in between."""
     with cursor.WRITE_LOCK, SessionLocal() as db:
+        db.info[cursor.DEVICE] = found.device
         files.keep(received, digest)
         reminder = db.get(Reminder, reminder_id)
         if reminder is None or db.get(Member, (reminder.space_id, found.id)) is None:
@@ -898,6 +903,7 @@ def set_member_role(space_id: str, account_id: int, body: RoleIn, found: Who) ->
     if role not in SPACE_ROLES:
         raise error("invalid_input", "The input is not valid.", 422, fields=["role"])
     with cursor.WRITE_LOCK, SessionLocal() as db:
+        db.info[cursor.DEVICE] = found.device
         _managed_space(db, found, space_id)
         member = db.get(Member, (space_id, account_id))
         if member is None:
@@ -916,6 +922,7 @@ def set_member_role(space_id: str, account_id: int, body: RoleIn, found: Who) ->
                summary="Take a member out, or leave (managers, or oneself)")
 def remove_member(space_id: str, account_id: int, found: Who) -> Response:
     with cursor.WRITE_LOCK, SessionLocal() as db:
+        db.info[cursor.DEVICE] = found.device
         space = db.get(Space, space_id) if records.is_uuid(space_id) else None
         own_role = spaces.role_of(db, found.id, space_id) if space is not None else None
         if space is None or own_role is None:
@@ -958,4 +965,5 @@ PROMISED = (
     "/api/app/1/wait",
     "/api/app/1/webpush",
     "/api/app/1/webpush/key",
+    "/api/app/1/widgets/push",
 )

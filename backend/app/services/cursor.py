@@ -14,21 +14,27 @@ Every handing out also notes its time (``CursorTime``): ``after`` turns a time i
 
 ``moved`` grows with every commit that handed out numbers, per account it concerns: ``/wait`` looks at it instead of at
 the database.
+
+``CHANGED`` is called after every commit that handed out a number, whoever wrote it (the web, the app, an AI program, a
+shared module, the bin): nobody who changes a thing has to think of it (``services/widget_push.py``).
 """
 
 from __future__ import annotations
 
+import logging
 import threading
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import datetime
 
-from sqlalchemy import func, select, update
+from sqlalchemy import event, func, select, update
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from ..models import CursorTime, SyncState
 from . import clock
+
+logger = logging.getLogger("nextasks.sync")
 
 ROW = 1
 
@@ -40,6 +46,29 @@ _moved_lock = threading.Lock()
 _moved: dict[int, int] = defaultdict(int)
 EVERYBODY = -1
 
+#: Called after a commit that handed out numbers, with the id of the paired device that made the change, ``None`` for a
+#: browser or the server itself. Cheap, and never with the session that just committed.
+CHANGED: list[Callable[[int | None], None]] = []
+#: In ``Session.info``: the paired device behind the changes of this session (set by whoever writes for one).
+DEVICE = "cursor_device"
+_TAKEN = "cursor_taken"
+
+
+@event.listens_for(Session, "after_commit")
+def _committed(session: Session) -> None:
+    if not session.info.pop(_TAKEN, False):
+        return
+    for tell in CHANGED:
+        try:
+            tell(session.info.get(DEVICE))
+        except Exception:  # the change is made; whoever wanted to hear of it never undoes that
+            logger.exception("Telling of a change failed")
+
+
+@event.listens_for(Session, "after_rollback")
+def _undone(session: Session) -> None:
+    session.info.pop(_TAKEN, None)
+
 
 def _ensure(db: Session) -> None:
     db.execute(sqlite_insert(SyncState).values(id=ROW, last=0, oldest=0).on_conflict_do_nothing())
@@ -48,6 +77,7 @@ def _ensure(db: Session) -> None:
 def take(db: Session, count: int = 1) -> int:
     """``count`` new cursors in the caller's transaction; returns the first."""
     _ensure(db)
+    db.info[_TAKEN] = True
     last = db.execute(
         update(SyncState).where(SyncState.id == ROW).values(last=SyncState.last + count).returning(SyncState.last)
     ).scalar_one()

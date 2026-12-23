@@ -1,8 +1,9 @@
-"""The routes of the shared device module (``vendor/nexgeraete``, geraete 0.1.6), mounted in nextasks.
+"""The routes of the shared device module (``vendor/nexgeraete``, geraete 0.2.0), mounted in nextasks.
 
 App (``/api/app/1``, in ``PROMISED`` of ``routers/app1.py``): ``hello`` (since geraete 0.1.6, the first question of an
 app built on the module: which app, interface, sign-in, features, ways in), ``pairing/{id}/key``, ``pairing/code``,
-``devices`` (another own device; the list), ``devices/{id}``, ``device`` (rename), ``push``, ``push/kinds``. They
+``devices`` (another own device; the list), ``devices/{id}``, ``device`` (rename), ``push``, ``push/kinds``, and since
+geraete 0.2.0 ``widgets/push`` (the ticket of the device's widgets, ``services/widget_push.py``). They
 answer the published iPhone app in its old form ``tasks``, and an app that sends ``X-Nex-App`` in the module's.
 ``DELETE device`` stays nextasks' own (a browser session hears 404 there, as before).
 
@@ -10,7 +11,7 @@ The module's routes answer with plain JSON. So that ``/api/app/1`` stays describ
 app1_contract.json`` keeps the fields of every answer, ``tests/test_openapi_names.py`` the names of 0.8.0), each is
 mounted here again: the ways of before under their old operation names, summaries and schema names (``KeyIn``,
 ``CodeIn``, ``KeyOut``, ``Done`` in ``routers/app1.py``), the new ones with the shape they answer. The behaviour is the
-module's. ``DELETE devices/{id}`` answers 204 without a body and is left out of the description.
+module's. What answers 204 without a body (``DELETE devices/{id}``, ``widgets/push``) is left out of the description.
 
 Browser (``/api/devices`` + the module's paths: ``/app-pairing``, ``/app-connect``, ``/app-devices`` …, and the
 operator's ``/server/accounts/{id}/devices``): the cards of the module on the pages. The addresses of before
@@ -34,7 +35,7 @@ from pydantic import BaseModel
 from .. import __version__
 from ..db import SessionLocal
 from ..deps import client_ip, require_account, require_operator
-from ..services import devices, settings_service
+from ..services import devices, settings_service, widget_push
 from ..services.oidc_store import SqlStore
 from ..vendor.nexgeraete import api as nexgeraete_api
 from ..vendor.nexkonten.brake import BRAKE
@@ -132,6 +133,8 @@ _WAYS: dict[tuple[str, str], Way] = {
     ("GET", "/api/app/1/push/kinds"): Way(answer=(200, KindsOut)),
     ("GET", "/api/app/1/hello"): Way(answer=(200, HelloOut)),
     ("PUT", "/api/app/1/push/kinds"): Way(answer=(200, KindsOut)),
+    ("PUT", "/api/app/1/widgets/push"): Way(answer=None),
+    ("DELETE", "/api/app/1/widgets/push"): Way(answer=None),
 }
 #: nextasks keeps its own ``DELETE /api/app/1/device`` (``routers/app1.py``).
 _OWN = {("DELETE", "/api/app/1/device")}
@@ -194,6 +197,7 @@ router = _described(
         sender=_sender,
         clock=devices.now,
         hello=hello,
+        widgets=widget_push.WIDGETS,
     )
 )
 

@@ -61,9 +61,15 @@ class Adapter(StandardAdapter):
                 row.email = f"{_login}@example.com"
             db.commit()
         self.clients: dict[str, Any] = {}
+        self.widgets().forget()
 
     def stop(self) -> None:
+        import time
+
         from app.services import clock, devices, push
+
+        self.widgets().forget()
+        self.widgets().clock = time.monotonic
 
         for client in self.clients.values():
             client.close()
@@ -80,6 +86,7 @@ class Adapter(StandardAdapter):
         self.clients = {}
         brake.forget()
         devices.forget()
+        self.widgets().forget()
 
     def config(self) -> Any:
         from app.services import devices
@@ -254,3 +261,16 @@ class Adapter(StandardAdapter):
 
     def paired_mails(self) -> list[tuple[Any, str]]:
         return list(self.paired)
+
+    def widgets(self) -> Any:
+        from app.services.widget_push import WIDGETS
+
+        return WIDGETS
+
+    def change_widgets(self, account: str = "owner") -> None:
+        """Another task on the account's first list, put there in the browser."""
+        from tests.sync_helpers import make_reminder, private_space
+
+        client = self.client(account)
+        _space, first = private_space(client)
+        make_reminder(client, first, "Something else")
