@@ -1,4 +1,18 @@
 {
+  "0.19.0": {
+    "lead": "The widgets of the app for iPhone and iPad now stay up to date by themselves, without opening the app.",
+    "sections": [
+      {
+        "title": "Widgets that keep up",
+        "where": "App for iPhone and iPad › Widgets",
+        "body": "When a task is ticked off or added, in the browser, on another device or by somebody you share with, the widgets on your iPhone and iPad show it a little later by themselves. After many changes in a row it takes a few minutes, and iOS has the last word on how often a widget is drawn. It needs iOS 26 and the next version of the app; older ones go on as before."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "Twelve more symbols for lists and spaces."
+    ]
+  },
   "0.18.0": {
     "lead": "A repeating task can now skip a date without being done, and nextasks speaks French.",
     "sections": [

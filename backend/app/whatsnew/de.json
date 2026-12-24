@@ -1,4 +1,18 @@
 {
+  "0.19.0": {
+    "lead": "Die Widgets der App für iPhone und iPad aktualisieren sich jetzt von selbst, ohne dass du die App öffnest.",
+    "sections": [
+      {
+        "title": "Widgets, die mitkommen",
+        "where": "App für iPhone und iPad › Widgets",
+        "body": "Hakt jemand eine Aufgabe ab oder kommt eine dazu, im Browser, auf einem anderen Gerät oder durch jemanden, mit dem du teilst, zeigen die Widgets auf iPhone und iPad das kurz darauf von selbst. Bei vielen Änderungen hintereinander dauert es ein paar Minuten, und wie oft ein Widget neu gezeichnet wird, entscheidet am Ende iOS. Nötig sind iOS 26 und die nächste Version der App; ältere machen weiter wie bisher."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Zwölf neue Symbole für Listen und Bereiche."
+    ]
+  },
   "0.18.0": {
     "lead": "Eine wiederkehrende Aufgabe kann jetzt einen Termin auslassen, ohne erledigt zu sein, und nextasks spricht Französisch.",
     "sections": [
