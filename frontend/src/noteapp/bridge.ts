@@ -20,7 +20,7 @@ import {
 } from '@milkdown/kit/preset/commonmark'
 import { toggleStrikethroughCommand } from '@milkdown/kit/preset/gfm'
 import type { Mark, MarkType } from '@milkdown/kit/prose/model'
-import { Plugin, type EditorState } from '@milkdown/kit/prose/state'
+import { NodeSelection, Plugin, Selection, type EditorState } from '@milkdown/kit/prose/state'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { $prose, callCommand, replaceAll } from '@milkdown/kit/utils'
 
@@ -106,6 +106,9 @@ export class NoteBridge {
   setText(text: string) {
     this.drop()
     this.editor?.action(replaceAll(text))
+    // Replacing is a change to the editor, told in its own spelling (blank lines, bullets): nobody typed that, and the
+    // app would take the task for changed right after "Verwerfen".
+    this.drop()
     this.empty(!text.trim())
   }
 
@@ -250,7 +253,10 @@ export class NoteBridge {
         pictureView(() => ({
           exists: (id) => this.attachments.has(id),
           source: (id) => Promise.resolve(`${SCHEME}://${id}`),
-          zoom: (_url, name, id) => this.post({ type: 'zoom', id, name }),
+          zoom: (_url, name, id) => {
+            this.leavePicture()
+            this.post({ type: 'zoom', id, name })
+          },
           words: this.words,
           openLink: (url) => this.post({ type: 'openLink', url }),
         })),
@@ -277,6 +283,18 @@ export class NoteBridge {
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
     this.pending = null
+  }
+
+  /**
+   * A tap on a picture selects it and brings the keyboard; shown large and closed again, the delete key would take it
+   * out. So the note is left first, with the cursor behind the picture.
+   */
+  private leavePicture() {
+    const view = this.view()
+    if (view && view.state.selection instanceof NodeSelection) {
+      view.dispatch(view.state.tr.setSelection(Selection.near(view.state.doc.resolve(view.state.selection.to))))
+    }
+    this.blur()
   }
 
   private empty(on: boolean) {

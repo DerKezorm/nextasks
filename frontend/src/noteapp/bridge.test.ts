@@ -1,5 +1,5 @@
 import { editorViewCtx } from '@milkdown/kit/core'
-import { TextSelection } from '@milkdown/kit/prose/state'
+import { NodeSelection, TextSelection } from '@milkdown/kit/prose/state'
 
 import { CHANGE_AFTER_MS, NoteBridge, type Message } from './bridge'
 
@@ -96,6 +96,45 @@ describe('the note editor of the app', () => {
     expect(bridge.markdown()).not.toContain('javascript')
     bridge.command('checklist')
     expect(bridge.markdown()).toMatch(/^\* \[ \] /)
+  })
+
+  it('never tells its own spelling of a text from outside as a change', async () => {
+    vi.useFakeTimers()
+    try {
+      const stored = '## Plan\nErst das.\n- [x] Milch\n- [ ] Brot'
+      const { posts, bridge, view } = await open(stored)
+      view.dispatch(view.state.tr.insertText('neu ', 1))
+      vi.advanceTimersByTime(CHANGE_AFTER_MS + 10)
+      expect(changes(posts)).toHaveLength(1)
+      bridge.setText(stored)
+      expect(bridge.markdown()).not.toBe(stored)
+      vi.advanceTimersByTime(CHANGE_AFTER_MS + 10)
+      bridge.blur()
+      expect(changes(posts)).toHaveLength(1)
+      view.dispatch(view.state.tr.insertText('wieder ', 1))
+      vi.advanceTimersByTime(CHANGE_AFTER_MS + 10)
+      expect(changes(posts)).toHaveLength(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('leaves the note before a picture is shown large, with the picture not selected', async () => {
+    const { root, posts, view } = await open(`Hafen:\n\n![Hafen](attachment:${ID})\n\nDanach`, [ID])
+    await Promise.resolve()
+    const img = root.querySelector<HTMLImageElement>(`img[data-attachment="${ID}"]`)!
+    let at = -1
+    view.state.doc.descendants((node, pos) => {
+      if (node.type.name === 'image') at = pos
+    })
+    // What a tap on it does: the editor takes the keyboard and selects the picture.
+    view.focus()
+    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, at)))
+    img.click()
+    expect(posts.at(-1)).toEqual({ type: 'zoom', id: ID, name: 'Hafen' })
+    expect(document.activeElement).not.toBe(view.dom)
+    expect(view.state.selection).not.toBeInstanceOf(NodeSelection)
+    expect(changes(posts)).toEqual([])
   })
 
   it('takes text from outside and shows the placeholder when empty', async () => {
