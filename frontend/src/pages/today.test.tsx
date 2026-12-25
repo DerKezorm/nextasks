@@ -91,6 +91,57 @@ describe('Today', () => {
     expect(page.querySelector('header')?.textContent).toContain('4 open tasks, one of them overdue')
   })
 
+  it('keeps "overdue" for what is open: one ticked off today goes to the end of some time today and counts in the ring', async () => {
+    const { server, home, robin } = smallWorld()
+    server.addReminder(home, 'Water the ferns', { due_date: addDays(today, -1), due_time: '18:00', repeat: 'FREQ=DAILY;INTERVAL=7' })
+    const page = await mount(server, '/today')
+    const line = () => page.querySelector('[data-testid="progress-line"]')?.textContent
+    const tick = () => click(row(page, 'Water the ferns')!.querySelector('[role="checkbox"]'))
+    expect(titlesIn(card(page, 'overdue'))).toEqual(['Water the ferns'])
+    expect(line()).toBe('Nothing is due today')
+    await tick()
+    await settle()
+    // Nothing open is overdue any more: no red heading, no "0" beside it.
+    expect(card(page, 'overdue')).toBeNull()
+    expect(titlesIn(card(page, 'anytime'))).toEqual(['Water the ferns'])
+    expect(row(page, 'Water the ferns')!.querySelector('[role="checkbox"]')?.getAttribute('aria-checked')).toBe('true')
+    expect(row(page, 'Water the ferns')!.querySelector('[data-testid="done-by"]')).not.toBeNull()
+    expect(line()).toBe('1 of 1 for today done')
+    expect(page.querySelector('[data-testid="today-progress"]')?.textContent).not.toContain('overdue')
+    expect(page.querySelector('header')?.textContent).not.toContain('overdue')
+    expect(page.querySelector('[data-testid="today-calm"]')).not.toBeNull()
+    // Opened again it is overdue again.
+    await tick()
+    await settle()
+    expect(titlesIn(card(page, 'overdue'))).toEqual(['Water the ferns'])
+    expect(titlesIn(card(page, 'anytime'))).toEqual([])
+    await unmount()
+
+    // Beside open ones it stands last, and with yesterday's tick it is gone.
+    server.addReminder(home, 'Sort the post', { due_date: today })
+    server.addReminder(home, 'Return the books', { due_date: addDays(today, -2) })
+    server.addReminder(home, 'Paid the bill', { due_date: addDays(today, -3), completed_at: new Date().toISOString(), completed_by: robin })
+    server.addReminder(home, 'Done yesterday', { due_date: addDays(today, -3), completed_at: new Date(Date.now() - 26 * 3_600_000).toISOString(), completed_by: robin })
+    const again = await mount(server, '/today')
+    expect(titlesIn(card(again, 'overdue'))).toEqual(['Return the books', 'Water the ferns'])
+    expect(titlesIn(card(again, 'anytime'))).toEqual(['Sort the post', 'Paid the bill'])
+    expect(again.querySelector('[data-testid="progress-line"]')?.textContent).toBe('1 of 2 for today done')
+    expect(row(again, 'Done yesterday')).toBeUndefined()
+  })
+
+  it('keeps a done subtask under its open overdue task, and a done task with an open overdue subtask above it', async () => {
+    const { server, home, robin } = smallWorld()
+    const late = addDays(today, -1)
+    const done = { completed_at: new Date().toISOString(), completed_by: robin }
+    const shed = server.addReminder(home, 'Clear the shed', { due_date: late })
+    server.addReminder(home, 'Sweep the floor', { due_date: late, parent_id: shed, ...done })
+    const fence = server.addReminder(home, 'Paint the fence', { due_date: late, ...done })
+    server.addReminder(home, 'Buy the paint', { due_date: late, parent_id: fence })
+    const page = await mount(server, '/today')
+    expect(titlesIn(card(page, 'overdue'))).toEqual(['Clear the shed', 'Sweep the floor', 'Paint the fence', 'Buy the paint'])
+    expect(titlesIn(card(page, 'anytime'))).toEqual([])
+  })
+
   it('moves every overdue task to today at once', async () => {
     const { server } = world()
     const page = await mount(server, '/today')

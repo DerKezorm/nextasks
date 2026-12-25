@@ -1,7 +1,8 @@
 /**
  * "Today" as a page of the day (concept, draft 1; alone: draft 4). On top the week band of the next seven days. On the
  * left three cards: overdue (with "All to today"), the ones with a time as a timeline with the line of now, and those
- * for some time today with the quick entry below; what was ticked off today stays there, ticked, until the next day.
+ * for some time today with the quick entry below; what was ticked off today stays there, ticked, until the next day (an
+ * overdue one with those for some time today).
  * On the right, from about 1400 px (below the cards on narrower windows): how far the day got, the focus of the day,
  * the family's day where others share a space or "Your week" alone, and tomorrow. "Plan tomorrow" in the head deals
  * with what stayed open. Nothing left open: a quiet card with the run of days and what tomorrow brings.

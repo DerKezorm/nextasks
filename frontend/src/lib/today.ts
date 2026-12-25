@@ -1,7 +1,8 @@
 /**
  * "Today" as a page of the day: what goes into its three cards (overdue, with a time, some time today), the seven days
- * of the week band, how far the day got, what is left for "Plan tomorrow". What was ticked off today stays in its card,
- * ticked, until the next day. Days are the browser's, as everywhere on the page.
+ * of the week band, how far the day got, what is left for "Plan tomorrow". What was ticked off today stays, ticked,
+ * until the next day: in its card, and what was overdue in "some time today", since "overdue" holds only what is open.
+ * Days are the browser's, as everywhere on the page.
  */
 import { addDays } from '../sync/repeat'
 import { byCompletion, byDue, localDayOf } from '../sync/tiles'
@@ -70,10 +71,16 @@ export interface TodayCards {
 
 export function todayCards(view: View, today: string, keep: Keeps = everyone): TodayCards {
   const all = view.visible.filter((r) => ofToday(r, today) && keep(r))
-  const overdue = all.filter((r) => r.due_date! < today).sort(openThenDone(byDue))
+  // Overdue is what is still open, with what belongs to it: the done subtasks of an open task there, and a done task
+  // whose subtask is still open. Everything else done today goes to "some time today".
+  const late = all.filter((r) => r.due_date! < today)
+  const openLate = late.filter((r) => !r.completed_at)
+  const kept = new Set([...openLate.map((r) => r.id), ...openLate.map((r) => r.parent_id)])
+  const stays = (r: Reminder) => kept.has(r.id) || (!!r.parent_id && kept.has(r.parent_id))
+  const overdue = late.filter(stays).sort(openThenDone(byDue))
   // The timeline keeps the order of the clock, done or not.
   const timed = all.filter((r) => r.due_date === today && r.due_time).sort((a, b) => (a.due_time! < b.due_time! ? -1 : a.due_time! > b.due_time! ? 1 : byPosition(a, b)))
-  const anytime = all.filter((r) => r.due_date === today && !r.due_time).sort(openThenDone(byPosition))
+  const anytime = [...all.filter((r) => r.due_date === today && !r.due_time), ...late.filter((r) => !stays(r))].sort(openThenDone(byPosition))
   return { overdue, timed, anytime, all, open: all.filter((r) => !r.completed_at).length }
 }
 
@@ -83,7 +90,8 @@ export function topRows(items: Reminder[], all: Reminder[]): Reminder[] {
   return items.filter((r) => !r.parent_id || !shown.has(r.parent_id))
 }
 
-/** How far today got: tasks due today (not their subtasks) and how many of them are done. */
+/** How far today got: tasks due today and overdue ones ticked off today (not their subtasks), and how many of them are
+ * done. */
 export function progressOf(cards: TodayCards): { due: number; done: number; overdue: number } {
   const tops = topRows([...cards.timed, ...cards.anytime], cards.all)
   return { due: tops.length, done: tops.filter((r) => r.completed_at).length, overdue: topRows(cards.overdue, cards.all).filter((r) => !r.completed_at).length }
