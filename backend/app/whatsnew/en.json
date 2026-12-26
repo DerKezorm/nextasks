@@ -1,4 +1,18 @@
 {
+  "0.19.1": {
+    "lead": "The shortcuts of the installed app now come in your language.",
+    "sections": [
+      {
+        "title": "Shortcuts in your language",
+        "where": "Symbol of the installed app › right click or long press",
+        "body": "“New task” and “Today” were in English everywhere, even when everything else was not. They now follow the language of the browser: German, French or English, and the languages an admin has added. The browser fetches the new names by itself, which can take a day or longer."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "The database does not change."
+    ]
+  },
   "0.19.0": {
     "lead": "The widgets of the app for iPhone and iPad now stay up to date by themselves, without opening the app.",
     "sections": [
