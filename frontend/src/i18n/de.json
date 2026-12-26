@@ -1342,5 +1342,10 @@
     "offer_one": "Eine Unteraufgabe hatte dieselben Zuständigen.",
     "offer_other": "{{count}} Unteraufgaben hatten dieselben Zuständigen.",
     "alsoSubtasks": "Auch dort ändern"
+  },
+  "manifest": {
+    "description": "Aufgaben für Familien und kleine Gruppen.",
+    "newTask": "Neue Aufgabe",
+    "today": "Heute"
   }
 }

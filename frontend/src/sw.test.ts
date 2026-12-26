@@ -62,7 +62,7 @@ function worker({ built = true }: { built?: boolean } = {}) {
       this.url = new URL(url, ORIGIN).href
     }
   }
-  const code = built ? SOURCE.replace("'__NEXTASKS_BUILD__'", '"b2"').replace('/* __NEXTASKS_SHELL__ */ []', '["/icons/icon-192.png","/assets/index-b2.js"]') : SOURCE
+  const code = built ? SOURCE.replace("'__NEXTASKS_BUILD__'", '"b2"').replace('/* __NEXTASKS_SHELL__ */ []', '["/icons/icon-192.png","/manifest.webmanifest","/assets/index-b2.js"]') : SOURCE
   new Function('self', 'caches', 'fetch', 'Request', code)(self, caches, network, FakeRequest)
 
   /** Sends a request through the worker: the answer it gives, or "untouched" when it leaves it to the browser. */
@@ -118,6 +118,15 @@ describe('the service worker', () => {
     expect(sw.network.mock.calls.length).toBe(calls)
     expect(await sw.get('/lists/abc', { method: 'POST' })).toBe('untouched')
     expect(await sw.get('/sw.js')).toBe('untouched')
+  })
+
+  it('asks the server for the manifest each time, whose shortcuts follow the language of the browser', async () => {
+    const sw = worker()
+    await sw.lifecycle('install')
+    // Kept since the install, perhaps in another language: only without network does that one answer.
+    expect(await sw.get('/manifest.webmanifest')).toBe('net:/manifest.webmanifest')
+    expect(await sw.get('/manifest.webmanifest')).toBe('net:/manifest.webmanifest')
+    expect(sw.network).toHaveBeenCalledTimes(2)
   })
 
   it('throws away the caches of older versions when it takes over', async () => {

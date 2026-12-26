@@ -56,7 +56,8 @@ const text = (tree: unknown, key: string) => String(key.split('.').reduce<unknow
 
 describe('the shipped texts', () => {
   it('are all asked for by some page', () => {
-    const unused = flat(de).filter((key) => !key.startsWith('errors.') && !askedFor(key))
+    // `manifest.…` names the shortcuts of the installed app; the server asks for it (`backend/app/services/manifest.py`).
+    const unused = flat(de).filter((key) => !key.startsWith('errors.') && !key.startsWith('manifest.') && !askedFor(key))
     expect(unused).toEqual([])
   })
 
