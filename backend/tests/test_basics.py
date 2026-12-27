@@ -86,7 +86,7 @@ def test_the_service_worker_is_always_fetched_anew_and_the_manifest_has_its_type
     assert worker.headers["cache-control"] == "no-cache"
     manifest = client.get("/manifest.webmanifest")
     assert manifest.headers["content-type"].startswith("application/manifest+json")
-    assert manifest.json() == {"name": "nextasks"}
+    assert manifest.json()["name"] == "nextasks"
 
 
 def test_a_cookie_suffix_keeps_two_instances_on_one_host_apart(monkeypatch) -> None:

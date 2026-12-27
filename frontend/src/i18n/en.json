@@ -1342,5 +1342,10 @@
     "offer_one": "One subtask had the same assignees.",
     "offer_other": "{{count}} subtasks had the same assignees.",
     "alsoSubtasks": "Change them too"
+  },
+  "manifest": {
+    "description": "Tasks for families and small groups.",
+    "newTask": "New task",
+    "today": "Today"
   }
 }

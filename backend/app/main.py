@@ -14,7 +14,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -87,6 +87,7 @@ from .services import (
     whats_new,
     widget_push,
 )
+from .services import manifest as manifest_service
 from .services.konten_store import KontenStore
 from .vendor.nexkonten import factor as konten_factor
 from .vendor.nexkonten import manage as konten_manage
@@ -318,6 +319,10 @@ oidc_store.configure()
 updates.configure()
 
 
+#: Comes in the language of the browser (``_manifest`` below), not as the file it is.
+MANIFEST = "manifest.webmanifest"
+
+
 def _mount_frontend(target: FastAPI, dist: Path) -> None:
     index = dist / "index.html"
     if not index.exists():
@@ -326,6 +331,21 @@ def _mount_frontend(target: FastAPI, dist: Path) -> None:
         target.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
     root = dist.resolve()
     start_page = index.resolve()
+
+    @target.get(f"/{MANIFEST}", include_in_schema=False, response_model=None)
+    def _manifest(request: Request) -> Response:
+        # The names of the shortcuts in the browser's language (services/manifest.py). The answer depends on
+        # Accept-Language: a cache in between keeps one per language, the browser asks again each time.
+        try:
+            base = json.loads((dist / MANIFEST).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return FileResponse(index, headers={"Cache-Control": "no-cache"})
+        if not isinstance(base, dict):
+            base = {}
+        language = manifest_service.choose(request.headers.get("accept-language", ""))
+        body = json.dumps(manifest_service.localized(base, language), ensure_ascii=False, indent=2)
+        return Response(body, media_type="application/manifest+json",
+                        headers={"Cache-Control": "no-cache", "Vary": "Accept-Language", "Content-Language": language})
 
     @target.get("/{path:path}", include_in_schema=False, response_model=None)
     def spa(path: str) -> FileResponse | JSONResponse:
@@ -336,12 +356,9 @@ def _mount_frontend(target: FastAPI, dist: Path) -> None:
             if path == "sw.js":
                 # The service worker: always the newest, and allowed to act for the whole app.
                 return FileResponse(candidate, media_type="text/javascript", headers={"Cache-Control": "no-cache"})
-            # Everything else outside assets/ (mark, symbols, manifest, theme.js) has no hash in its name: the
-            # browser asks again before it uses it, so a new mark reaches an installed app too.
-            again = {"Cache-Control": "no-cache"}
-            if path.endswith(".webmanifest"):
-                return FileResponse(candidate, media_type="application/manifest+json", headers=again)
-            return FileResponse(candidate, headers=again)
+            # Everything else outside assets/ (mark, symbols, theme.js) has no hash in its name: the browser asks
+            # again before it uses it, so a new mark reaches an installed app too.
+            return FileResponse(candidate, headers={"Cache-Control": "no-cache"})
         return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
 

@@ -1346,5 +1346,10 @@
     "offer_one": "Une sous-tâche avait les mêmes personnes attribuées.",
     "offer_other": "{{count}} sous-tâches avaient les mêmes personnes attribuées.",
     "alsoSubtasks": "Les modifier aussi"
+  },
+  "manifest": {
+    "description": "Des tâches pour les familles et les petits groupes.",
+    "newTask": "Nouvelle tâche",
+    "today": "Aujourd’hui"
   }
 }
