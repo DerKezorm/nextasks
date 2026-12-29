@@ -1,7 +1,7 @@
 """nextasks's own side of sign-in through providers, what the shared contract tests (``tests/nexoidc``) cannot reach:
 the password sign-in that only turns off with an active provider and always lets the operator in, the code of
-nextasks's own second factor after a provider that is not trusted with it, the address an account takes from its
-provider, the operator's unlinking with its notice and the marks in the list of accounts, two instances on one host,
+nextasks's own second factor after a provider that is not trusted with it, how an account proves itself before it links
+another provider, the way to a fresh sign-in, the address an account takes from its provider, the operator's unlinking with its notice and the marks in the list of accounts, two instances on one host,
 through the shared module.
 
 The provider is the fake of the contract tests (``oidc_helpers``).
@@ -11,17 +11,20 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
+from datetime import timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select, update
 
 from app.config import get_settings
 from app.db import SessionLocal
 from app.main import app
 from app.middleware import ForwardedProtoMiddleware, forwarded_proto
-from app.models import Account, OidcLink, OidcProvider
+from app.models import Account, AuthSession, OidcLink, OidcProvider, utcnow
 from app.routers import oidc
 from app.routers.auth import PENDING_COOKIE
 from app.security import SESSION_COOKIE, start_session
@@ -30,7 +33,8 @@ from app.vendor import nexoidc
 
 from . import oidc_helpers
 from .conftest import PASSWORD, make_account, new_client
-from .oidc_helpers import FakeProvider, error_in, location, sign_in_via_oidc
+from .oidc_helpers import FakeProvider, come_back, error_in, location, sign_in_via_oidc
+from .test_notifications import Postbox, mail_server, postbox, text_of  # noqa: F401
 
 # The fixture of the provider, under the name pytest looks for.
 provider = oidc_helpers.provider
@@ -445,3 +449,158 @@ def test_after_a_provider_that_is_not_trusted_a_password_account_with_only_a_pas
     done = _passkey_sign_in(browser, device)
     assert done.status_code == 200, done.text
     assert _who(browser) == "anna"
+
+
+# --- Another provider for the own account (oidc 1.4.0) ----------------------------------------------------------------
+
+
+def _lea_and_another_provider(client: TestClient, provider: FakeProvider, browser: TestClient) -> FakeProvider:
+    """``lea`` came through ``sso`` and has no password; ``new`` is a second active provider."""
+    oidc_helpers.configure(client, provider)
+    other = provider.network.add(FakeProvider("https://new.example.com"))  # type: ignore[attr-defined]
+    other.person = {"sub": "lea-new", "preferred_username": "lea"}
+    oidc_helpers.add_provider(client, other, slug="new", label="New")
+    assert location(sign_in_via_oidc(browser, provider, sub="lea-old", preferred_username="lea")) == "/"
+    assert _who(browser) == "lea"
+    return other
+
+
+def _subjects(name: str) -> set[str]:
+    with SessionLocal() as db:
+        return set(db.scalars(select(OidcLink.subject).join(Account, Account.id == OidcLink.account_id)
+                              .where(Account.name == name)))
+
+
+def _rows(browser: TestClient) -> list[tuple[str, str, bool]]:
+    return [(row["confirm"], row["confirm_label"], row["only"]) for row in browser.get("/api/oidc/me").json()]
+
+
+def test_the_account_says_how_it_confirms_a_linking_never_the_request(
+        client: TestClient, operator: Account, provider: FakeProvider) -> None:
+    lea = oidc_helpers.fresh_browser()
+    other = _lea_and_another_provider(client, provider, lea)
+    make_account("tom")
+    _link(client, "tom", provider, "tom-old")
+    with new_client(_row("tom")) as tom:
+        assert _rows(tom) == [("password", "", False), ("password", "", False)]
+        # tom has a password: none sent is a wrong one, although his provider could confirm him.
+        refused = tom.post("/api/oidc/new/link", json={"password": ""})
+        assert refused.status_code == 401 and refused.json()["detail"]["code"] == "wrong_password", refused.text
+        assert "set-cookie" not in refused.headers
+        straight = tom.post("/api/oidc/new/link", json={"password": PASSWORD}).json()["url"]
+        assert straight.startswith(f"{other.base}/authorize?")
+    assert _rows(lea) == [("provider", "Test SSO", True), ("provider", "Test SSO", False)]
+    # lea has none: one sent along changes nothing, her provider confirms her.
+    for sent in ("", PASSWORD):
+        url = lea.post("/api/oidc/new/link", json={"password": sent}).json()["url"]
+        assert url.startswith(f"{provider.base}/authorize?") and "max_age=300" in url
+
+
+def test_an_account_without_a_password_moves_to_another_provider_and_keeps_its_last_way_in(
+        client: TestClient, operator: Account, provider: FakeProvider) -> None:
+    lea = oidc_helpers.fresh_browser()
+    other = _lea_and_another_provider(client, provider, lea)
+    onward = location(come_back(lea, provider, lea.post("/api/oidc/new/link", json={"password": ""}).json()["url"]))
+    assert _subjects("lea") == {"lea-old"}, "confirmed, not linked yet"
+    assert location(come_back(lea, other, onward)) == "/account?linked=new"
+    assert _subjects("lea") == {"lea-old", "lea-new"}
+    assert lea.delete("/api/oidc/sso/link").status_code == 204
+    last = lea.delete("/api/oidc/new/link")
+    assert last.status_code == 409 and last.json()["detail"]["code"] == "oidc_only_account"
+    assert _subjects("lea") == {"lea-new"}
+    again = oidc_helpers.fresh_browser()
+    assert location(sign_in_via_oidc(again, other, slug="new", sub="lea-new")) == "/" and _who(again) == "lea"
+
+
+@pytest.mark.parametrize(("step", "owes"), [("confirm", False), ("confirm", True), ("link", False), ("link", True)])
+def test_a_session_that_still_owes_its_second_factor_finishes_neither_step_of_a_linking(
+        client: TestClient, operator: Account, provider: FakeProvider, step: str, owes: bool) -> None:
+    with SessionLocal() as db:
+        settings_service.save(db, {"public_url": "https://tasks.example.com"})
+    lea = _https_browser()
+    other = _lea_and_another_provider(client, provider, lea)
+    # The sign-in that counts here is one at a provider nextasks does not trust with the second factor.
+    with SessionLocal() as db:
+        db.execute(update(OidcProvider).values(trusts_second_factor=False))
+        db.commit()
+    assert location(sign_in_via_oidc(lea, provider, sub="lea-old", preferred_username="lea")) == "/"
+    url, fake = lea.post("/api/oidc/new/link", json={"password": ""}).json()["url"], provider
+    if step == "link":
+        url, fake = location(come_back(lea, provider, url)), other
+        assert url.startswith(f"{other.base}/authorize?")
+    # The operator asks a second factor of everybody while the browser is away at the provider.
+    with SessionLocal() as db:
+        settings_service.save(db, {"two_factor_required": owes})
+    assert lea.get("/api/auth/me").json()["second_factor_setup_required"] is owes
+    onward = location(come_back(lea, fake, url))
+    if owes:
+        assert onward == "/account?error=oidc_link_mismatch"
+    elif step == "confirm":
+        assert onward.startswith(f"{other.base}/authorize?")
+    else:
+        assert onward == "/account?linked=new"
+    assert _subjects("lea") == ({"lea-old", "lea-new"} if step == "link" and not owes else {"lea-old"})
+
+
+# --- The way to a fresh sign-in ----------------------------------------------------------------------------------------
+
+
+def test_a_refused_change_without_a_password_names_the_provider_and_a_fresh_sign_in_there_opens_it(
+        client: TestClient, operator: Account, provider: FakeProvider) -> None:
+    lea = oidc_helpers.fresh_browser()
+    _lea_and_another_provider(client, provider, lea)
+    with SessionLocal() as db:
+        db.execute(update(AuthSession).where(AuthSession.account_id == _row("lea").id)
+                   .values(created_at=utcnow() - timedelta(minutes=6)))
+        db.commit()
+    changes = ({"name": "lea.new"}, {"email": "lea@example.com"})
+    for change in changes:
+        refused = lea.put("/api/me/profile", json=change)
+        assert refused.status_code == 403, refused.text
+        detail = refused.json()["detail"]
+        assert detail["code"] == "fresh_sign_in_required"
+        assert detail["providers"] == [{"slug": "sso", "label": "Test SSO"}]
+    plain = location(lea.get("/api/oidc/sso/start"))
+    assert "prompt=" not in plain, "an ordinary sign-in lets the provider's session through"
+    started = location(lea.get("/api/oidc/sso/start", params={"fresh": "1", "next": "/settings/profile"}))
+    assert oidc_helpers.fakes.query_of(started)["prompt"] == "login"
+    assert started.startswith(plain.split("?")[0]) and "max_age" not in started
+    assert location(come_back(lea, provider, started)) == "/settings/profile"
+    for change in changes:
+        saved = lea.put("/api/me/profile", json=change)
+        assert saved.status_code == 200, saved.text
+
+
+# --- Taking the address of a provider, up to where it counts -----------------------------------------------------------
+
+
+@pytest.mark.parametrize("with_mail", [True, False])
+def test_the_address_of_a_provider_counts_after_its_link_where_mails_go_out_and_at_once_without(
+        client: TestClient, operator: Account, provider: FakeProvider,
+        postbox: type[Postbox], with_mail: bool) -> None:  # noqa: F811
+    oidc_helpers.configure(client, provider, auto_create=False)
+    make_account("anna")
+    _link(client, "anna", provider, "anna-sub", email="anna@example.com")
+    if with_mail:
+        mail_server()
+    postbox.sent.clear()
+    with new_client(_row("anna")) as anna:
+        for wrong in ({}, {"password": "not the password"}):
+            refused = anna.post("/api/oidc/me/address", json=wrong)
+            assert refused.status_code == 401 and refused.json()["detail"]["code"] == "wrong_password", refused.text
+        me = anna.get("/api/auth/me").json()
+        assert (me["email"], me["provider_email"], postbox.sent) == ("", "anna@example.com", [])
+        taken = anna.post("/api/oidc/me/address", json={"password": PASSWORD})
+        assert taken.status_code == 200, taken.text
+        me = anna.get("/api/auth/me").json()
+        # The offer is gone either way: an address that waits for its link is not offered again.
+        assert (me["email"], me["pending_email"] or "", me["provider_email"]) == (
+            ("", "anna@example.com", "") if with_mail else ("anna@example.com", "", ""))
+        assert [mail["To"] for mail in postbox.sent] == (["anna@example.com"] if with_mail else [])
+        if with_mail:
+            link = re.search(r"/confirm-email/(\S+)", text_of(postbox.sent[0]))
+            assert link is not None
+            opened = oidc_helpers.fresh_browser().post("/api/email/confirm", json={"token": link[1]})
+            assert opened.status_code == 200, opened.text
+            me = anna.get("/api/auth/me").json()
+            assert (me["email"], me["pending_email"] or "") == ("anna@example.com", "")

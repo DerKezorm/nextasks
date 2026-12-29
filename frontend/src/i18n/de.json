@@ -279,8 +279,6 @@
       "done": "Alle anderen Browser sind abgemeldet."
     },
     "setupFirst": "Der Betreiber verlangt einen zweiten Faktor. Richte ihn hier ein, dann geht es weiter.",
-    "linkedTo": "Dein Konto ist mit {{name}} verknüpft.",
-    "unlinkedFrom": "Nicht mehr mit {{name}} verknüpft.",
     "emailTaken": "Die Adresse des Anbieters gilt jetzt für dein Konto.",
     "emailDeclined": "Diese Adresse wird dir nicht mehr angeboten."
   },

@@ -10,12 +10,14 @@ import type { ProviderButton } from '../api/client'
 import { OrLine } from '../vendor/nexui'
 import { AccountButton } from './AccountButton'
 
-/** Where a provider's button leads: its start, with the invitation or the page a direct link asked for. */
+/** Where a provider's button leads: its start, with the invitation or the page a direct link asked for. `fresh`: the
+ * provider asks for the sign-in again instead of passing its running session through. */
 // eslint-disable-next-line react-refresh/only-export-components
-export function startAddress(slug: string, { invite, next }: { invite?: string; next?: string } = {}): string {
+export function startAddress(slug: string, { invite, next, fresh = false }: { invite?: string; next?: string; fresh?: boolean } = {}): string {
   const query = new URLSearchParams()
   if (invite) query.set('invite', invite)
   if (next && next !== '/') query.set('next', next)
+  if (fresh) query.set('fresh', '1')
   const start = `/api/oidc/${encodeURIComponent(slug)}/start`
   return query.size ? `${start}?${query.toString()}` : start
 }

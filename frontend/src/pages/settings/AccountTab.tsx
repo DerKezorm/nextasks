@@ -5,32 +5,39 @@
  * installing as an app and "Sign out" of this browser; under security the sign-in providers). Each area of the settings
  * shows its `part`.
  *
- * Built from the shared kit (`vendor/nexui`, bauplaene/ui): every topic a `Box` in its card, the providers a `Box`
- * with a `Row` each, every button of the module through `AccountButton` (kind and symbol from `BUTTONS`, konten 0.3.8).
+ * Built from the shared kit (`vendor/nexui`, bauplaene/ui): every topic a `Box` in its card, the providers the box of
+ * the shared sign-in module (`MyProviders`, oidc 1.4.0), every button of the account module through `AccountButton`
+ * (kind and symbol from `BUTTONS`, konten 0.3.8).
  * The profile saves display name, username and address with one button; a new username or address asks for the own
  * password first, an account without one for a fresh sign-in at its provider (konten 0.3.7).
  */
-import { KeyRound, ShieldCheck, UserRound } from 'lucide-react'
+import { ShieldCheck, UserRound } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
-import { api, authApi, type MyProvider } from '../../api/client'
+import { api, ApiError, authApi, type MyProvider } from '../../api/client'
 import { TimeZone } from '../../components/AccountParts'
 import { AccountButton } from '../../components/AccountButton'
 import { Avatar } from '../../components/Avatar'
 import { browserLanguage, BUILT_IN, changeLanguage, own as ownLanguages } from '../../i18n'
 import { useLanguageOptions } from '../../vendor/nexsprachen/languages'
 import { confirmOf } from '../../lib/accountButton'
-import { errorText, problemText, returnErrorText } from '../../lib/errors'
+import { errorText, problemText } from '../../lib/errors'
+import { go } from '../../lib/go'
 import { usePasswordConfirm } from '../../lib/passwordConfirm'
 import { dayOf } from '../../lib/time'
 import { useAuth } from '../../state/auth'
 import { confirmLine, DISPLAY_NAME_MAX, EMAIL_MAX, fieldLabel, FIELDS, languageField, PAGES, PASSWORD_MIN, passwordChanged, screenFields, USERNAME_MAX } from '../../vendor/nexkonten/konten'
-import { Badge, Box, Card, CheckboxRow, ConfirmDialog, Field, Notice, Row, Rows, SelectField } from '../../vendor/nexui'
+import { Box, Card, CheckboxRow, ConfirmDialog, Field, Notice, SelectField } from '../../vendor/nexui'
 import { SignOutCard, UnconfirmedEmailBox } from '../../vendor/nexkonten/AccountCards'
+import { MyProviders, type MyProviderCalls } from '../../vendor/nexoidc/MyProviders'
 import { pagePart } from './accountPages'
 import { Notice as Done, PasskeysBox, RemainingAccess, SecondFactor, SecondFactorOffNotice, SessionsBox } from './SecurityBoxes'
+import { SignInAgain } from './SignInAgain'
+
+/** The calls of the box "Sign-in providers"; a constant, so that the box reads its list once. */
+const PROVIDER_CALLS: MyProviderCalls<MyProvider> = { mine: authApi.myProviders, link: authApi.linkStart, unlink: authApi.unlink }
 
 /** The part of "My account" an area of the settings shows. */
 export type AccountPart = 'profile' | 'security'
@@ -48,24 +55,20 @@ export function AccountTab({ part }: { part: AccountPart }) {
   const [own, setOwn] = useState('')
   /** Taking the offered address of a provider asks for the own password first. */
   const [taking, setTaking] = useState(false)
-  // The active sign-in providers and whether this account is linked to each: without one there is nothing to link.
-  const [providers, setProviders] = useState<MyProvider[] | null>(null)
-  const loadProviders = () => authApi.myProviders().then(setProviders, () => setProviders([]))
+  /** Only for the name in an offered address the server kept without its provider's name. */
+  const [providers, setProviders] = useState<MyProvider[]>([])
+  const nameless = Boolean(me?.provider_email && !me.provider_email_from)
   useEffect(() => {
-    void loadProviders()
-  }, [])
+    if (nameless) authApi.myProviders().then(setProviders, () => setProviders([]))
+  }, [nameless])
   const [changing, setChanging] = useState(false)
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const again = usePasswordConfirm(next)
-  const [linkPassword, setLinkPassword] = useState('')
-  const [linking, setLinking] = useState<MyProvider | null>(null)
-  // Back from linking: the provider by its name, never its short name (known once the list is there).
-  const linkedSlug = params.get('linked')
-  const [linkedShown, setLinkedShown] = useState(!!linkedSlug)
-  const linkedLabel = providers?.find((entry) => entry.slug === linkedSlug)?.label
   const [done, setDone] = useState<string | null>(null)
-  const [problem, setProblem] = useState<string | null>(params.get('error') ? returnErrorText(params.get('error')!) : null)
+  const [problem, setProblem] = useState<string | null>(null)
+  /** The providers of a refused change that needs a fresh sign-in: an account without a password has nothing to type. */
+  const [signInAt, setSignInAt] = useState<unknown>(null)
   const [dialogProblem, setDialogProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   // Built-in languages at once, the operator's own as soon as the server answered (the shared module sprachen).
@@ -78,8 +81,8 @@ export function AccountTab({ part }: { part: AccountPart }) {
   const run = async (action: () => Promise<unknown>, success: string) => {
     setBusy(true)
     setProblem(null)
+    setSignInAt(null)
     setDone(null)
-    setLinkedShown(false)
     try {
       await action()
       setDone(success || null)
@@ -92,6 +95,7 @@ export function AccountTab({ part }: { part: AccountPart }) {
         return true
       }
       setProblem(problemText(error))
+      if (error instanceof ApiError && error.code === 'fresh_sign_in_required') setSignInAt(error.values.providers)
       return false
     } finally {
       setBusy(false)
@@ -99,7 +103,7 @@ export function AccountTab({ part }: { part: AccountPart }) {
   }
 
   // The provider's name the server kept with the offer (konten 0.3.4); without one the linked provider's.
-  const offerFrom = me.provider_email_from || (providers?.find((entry) => entry.linked)?.label ?? '')
+  const offerFrom = me.provider_email_from || (providers.find((entry) => entry.linked)?.label ?? '')
   const takeOffer = (password: string) =>
     run(async () => {
       const saved = await authApi.takeProviderEmail(password)
@@ -145,7 +149,6 @@ export function AccountTab({ part }: { part: AccountPart }) {
   const changed = passwordChanged(me.password_changed_at)
   const changedLine = t(changed.text, changed.date ? { day: dayOf(changed.date, i18n.language) } : {})
   const picture = pagePart('profile', 'picture')
-  const lastLinkOf = (provider: MyProvider) => me.sign_in === 'oidc' && provider.linked && (providers ?? []).filter((entry) => entry.linked).length === 1
   const unchanged = name.trim() === (me.display_name ?? '') && email.trim().toLowerCase() === (me.email ?? '').toLowerCase() && username.trim().toLowerCase() === me.name
 
   return (
@@ -153,8 +156,13 @@ export function AccountTab({ part }: { part: AccountPart }) {
       <SecondFactorOffNotice on={me.second_factor_off} />
       {me.new_password_origin && <RemainingAccess origin={me.new_password_origin} onDone={() => void refresh()} />}
       <div aria-live="polite" className="space-y-2 empty:hidden">
-        {problem && <Notice tone="danger">{problem}</Notice>}
-        {(done || (linkedShown && linkedLabel)) && <Notice tone="ok">{done || t('me.linkedTo', { name: linkedLabel })}</Notice>}
+        {problem && (
+          <Notice tone="danger">
+            {problem}
+            <SignInAgain providers={signInAt} />
+          </Notice>
+        )}
+        {done && <Notice tone="ok">{done}</Notice>}
       </div>
 
       {part === 'profile' && (
@@ -383,81 +391,10 @@ export function AccountTab({ part }: { part: AccountPart }) {
             onChange={(on) => void run(async () => setMe(await authApi.newSignInMail(on)), '')}
           />
 
-          {/* nextasks' own part comes after the module's (`pageOrder`): the providers (blueprint 04), a box with a row
-              per active provider, its state and "Link" or "Unlink". */}
-          {providers !== null && (providers.length > 0 || me.sign_in === 'oidc') && (
-            <Box title={t('oidc.account.title')} hint={t('oidc.account.text')} testId="my-providers">
-              <Rows label={t('oidc.account.title')}>
-                {providers.map((provider) => {
-                  // The last link of an account without a password stays: it would lock the account out.
-                  const lastLink = lastLinkOf(provider)
-                  return (
-                    <Row
-                      key={provider.slug}
-                      icon={KeyRound}
-                      name={provider.label}
-                      badge={<Badge tone={provider.linked ? 'on' : 'off'}>{provider.linked ? t('oidc.account.linked') : t('oidc.account.notLinked')}</Badge>}
-                      note={lastLink ? t('oidc.account.only', { name: provider.label }) : undefined}
-                      action={
-                        provider.linked ? (
-                          !lastLink && (
-                            <AccountButton
-                              name="oidc.account.unlink"
-                              disabled={busy}
-                              onClick={() =>
-                                void run(async () => {
-                                  await authApi.unlink(provider.slug)
-                                  await loadProviders()
-                                }, t('me.unlinkedFrom', { name: provider.label }))
-                              }
-                            />
-                          )
-                        ) : (
-                          withPassword && (
-                            <AccountButton
-                              name="oidc.account.link"
-                              disabled={busy}
-                              onClick={() => {
-                                setLinkPassword('')
-                                setDialogProblem(null)
-                                setLinking(provider)
-                              }}
-                            />
-                          )
-                        )
-                      }
-                    />
-                  )
-                })}
-              </Rows>
-            </Box>
-          )}
-          {linking && (
-            <ConfirmDialog
-              title={`${t('oidc.account.link')}: ${linking.label}`}
-              text={t('oidc.account.text')}
-              confirm={confirmOf('oidc.account.link', t('oidc.account.link'))}
-              cancel={t('common.cancel')}
-              closeLabel={t('common.close')}
-              busy={busy}
-              error={dialogProblem}
-              confirmDisabled={!linkPassword}
-              onCancel={() => setLinking(null)}
-              onConfirm={() => {
-                setBusy(true)
-                setDialogProblem(null)
-                authApi.linkStart(linking.slug, linkPassword).then(
-                  ({ url }) => window.location.assign(url),
-                  (error) => {
-                    setDialogProblem(problemText(error))
-                    setBusy(false)
-                  },
-                )
-              }}
-            >
-              <Field label={t('account.password')} value={linkPassword} onChange={(event) => setLinkPassword(event.target.value)} type="password" autoComplete="current-password" />
-            </ConfirmDialog>
-          )}
+          {/* nextasks' own part comes after the module's (`pageOrder`): the providers, the box of the module oidc. How the
+              account proves itself before it links says the server per row; the way back from a provider lands here with
+              `?linked=<short name>` or `?error=<code>`, and the box says what came of it. */}
+          <MyProviders<MyProvider> t={translate} calls={PROVIDER_CALLS} problem={problemText} linked={params.get('linked')} error={params.get('error')} onChanged={refresh} go={go} />
         </Card>
       )}
 

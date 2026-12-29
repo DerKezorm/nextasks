@@ -279,8 +279,6 @@
       "done": "Tous les autres navigateurs sont déconnectés."
     },
     "setupFirst": "L’opérateur exige un second facteur. Configurez-le ici, puis vous pourrez continuer.",
-    "linkedTo": "Votre compte est lié à {{name}}.",
-    "unlinkedFrom": "Plus lié à {{name}}.",
     "emailTaken": "L’adresse de votre fournisseur est désormais celle de votre compte.",
     "emailDeclined": "Cette adresse ne vous sera plus proposée."
   },

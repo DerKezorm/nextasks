@@ -5,7 +5,7 @@
  */
 
 import type { Enrolment, SecurityCalls } from '../vendor/nexkonten/SecurityBoxes'
-import type { AuthentikAddress } from '../vendor/nexoidc/oidc'
+import type { AuthentikAddress, MyOidcProvider } from '../vendor/nexoidc/oidc'
 
 export class ApiError extends Error {
   constructor(
@@ -204,8 +204,8 @@ export type ProviderButton = { slug: string; label: string }
 /** `providers`: the buttons, in the operator's order; `passkeys`: signing in with a passkey is allowed; `forgot_mail`:
  * "Forgot your password?" sends a link (a mail server is set up). */
 export type Methods = { password: boolean; providers: ProviderButton[]; passkeys?: boolean; forgot_mail?: boolean }
-/** An active provider and whether the own account is linked to it (My account › Security). */
-export type MyProvider = { slug: string; label: string; linked: boolean; managed: string }
+/** A row of the box "Sign-in providers" of the own account (the shared sign-in module, `linking.overview`). */
+export type MyProvider = MyOidcProvider
 /** A provider as the operator's list shows it; never the secret, only whether one is stored. */
 export type OidcProvider = {
   id: number

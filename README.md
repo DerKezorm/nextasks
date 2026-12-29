@@ -172,6 +172,9 @@ authentik there is a one-step setup that registers nextasks there, or a blueprin
 - The redirect address to register at the provider is built from the public address; set that first.
 - An account is linked to a provider by the provider's own identity, never by a mail address. People link their
   account themselves under **Settings › My account › Security**, or come in through an invitation.
+- An account can move from one provider to another: link the new one, then unlink the old one. With a password the
+  password confirms it; an account without one signs in once more at the provider it is linked to and goes on to the
+  new one from there. The last way in of an account always stays.
 - Password sign-in can be switched off once everybody signs in through a provider. Whether a provider's own second
   factor counts is set per provider.
 
