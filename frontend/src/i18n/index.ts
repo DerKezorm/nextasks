@@ -92,10 +92,24 @@ export function browserLanguage(): string {
   return FALLBACK
 }
 
+/** French counts none as one (`Intl.PluralRules`), and many texts for one say "une tâche" without the number: at none
+ * they would claim there is one. There the text for several stands in, with its number ("0 tâches ouvertes"). */
+export function withNone(code: string, texts: Texts): Texts {
+  if (new Intl.PluralRules(code).select(0) !== 'one') return texts
+  const filled: Texts = {}
+  for (const [key, text] of Object.entries(texts)) {
+    filled[key] = text && typeof text === 'object' ? withNone(code, text as Texts) : text
+    const stem = key.endsWith('_one') ? key.slice(0, -'_one'.length) : null
+    if (stem !== null && !String(text).includes('{{count}}') && !(`${stem}_zero` in texts)) filled[`${stem}_zero`] = texts[`${stem}_other`]
+  }
+  return filled
+}
+
 // The shipped languages at once, so the first picture is never raw keys; an added one follows from the server.
 const first = storedLanguage() ?? browserLanguage()
 i18n.use(initReactI18next).init({
-  resources: { en: { translation: en }, de: { translation: de } },
+  // Every shipped language, from the one list the menus read too: one offered there without its texts would show English.
+  resources: Object.fromEntries(Object.entries(SHIPPED).map(([code, { texts }]) => [code, { translation: withNone(code, texts) }])),
   lng: first in SHIPPED ? first : FALLBACK,
   fallbackLng: FALLBACK,
   interpolation: { escapeValue: false, defaultVariables: { ...oidcVariables(APP_NAME), ...postVariables(APP_NAME), ...kontenVariables(APP_NAME) } },
