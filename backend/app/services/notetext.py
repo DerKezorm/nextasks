@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import re
 
-PICTURE = {"de": "[Bild]", "en": "[Image]"}
+PICTURE = {"de": "[Bild]", "en": "[Image]", "fr": "[Image]"}
 
 #: Letters and digits a ``_`` mark must not touch (the same class as in the web, without ``\\w`` differences).
 _WORD = "0-9A-Za-zÀ-ÖØ-öø-ÿ"

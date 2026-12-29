@@ -11,7 +11,7 @@ export function picturedIn(notes: string): Set<string> {
   return new Set([...notes.matchAll(/!\[[^\]]*\]\(attachment:([0-9a-fA-F-]{36})\)/g)].map((m) => m[1].toLowerCase()))
 }
 
-const PICTURE: Record<string, string> = { de: '[Bild]', en: '[Image]' }
+const PICTURE: Record<string, string> = { de: '[Bild]', en: '[Image]', fr: '[Image]' }
 /** Letters and digits a `_` mark must not touch: the same class as on the server, not `\w` (which differs). */
 const WORD = '0-9A-Za-zÀ-ÖØ-öø-ÿ'
 const OPEN = ''

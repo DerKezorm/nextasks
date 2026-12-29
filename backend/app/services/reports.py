@@ -167,6 +167,9 @@ SHORT: dict[str, dict[str, str]] = {
            "new": "{n} neu zugewiesen", "done": "{n} erledigt", "upcoming": "{n} in den nächsten 7 Tagen fällig"},
     "en": {"daily": "My day", "weekly": "The week", "today": "{n} due today", "overdue": "{n} overdue",
            "new": "{n} newly assigned", "done": "{n} done", "upcoming": "{n} due in the next 7 days"},
+    "fr": {"daily": "Ma journée", "weekly": "La semaine", "today": "{n} à faire aujourd’hui",
+           "overdue": "{n} en retard", "new": "nouvelles pour vous : {n}", "done": "tâches faites : {n}",
+           "upcoming": "{n} à échéance dans les 7 prochains jours"},
 }
 
 

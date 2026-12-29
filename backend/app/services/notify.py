@@ -94,6 +94,23 @@ TEXTS: dict[str, dict[str, str]] = {
         "comments_one": "{n} new comments from {name}",
         "comments_others": "{n} new comments from {name} and others",
     },
+    "fr": {
+        "assigned": "{name} vous a attribué une tâche",
+        "added_one": "{name} a ajouté {n} tâche",
+        "added_many": "{name} a ajouté {n} tâches",
+        "completed_one": "{name} a coché {n} tâche",
+        "completed_many": "{name} a coché {n} tâches",
+        "others_added": "{name} et d’autres ont ajouté {n} tâches",
+        "others_completed": "{name} et d’autres ont coché {n} tâches",
+        "mixed": "{n} modifications dans {list}",
+        "former": "Ancien membre",
+        "comment": "{name} : {text}",
+        "comment_picture": "{name} a envoyé une image",
+        "mention": "{name} vous a mentionné : {text}",
+        "mention_picture": "{name} vous a mentionné avec une image",
+        "comments_one": "{n} nouveaux commentaires par {name}",
+        "comments_others": "{n} nouveaux commentaires par {name} et d’autres",
+    },
 }
 
 

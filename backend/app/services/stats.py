@@ -453,6 +453,23 @@ SENTENCES: dict[str, dict[str, str]] = {
         "emptied": "“{list}” was ticked off completely {n} times.",
         "frequent": "Most often: {titles}.",
     },
+    "fr": {
+        "count_one": "1 tâche faite", "count": "{n} tâches faites",
+        "mine_one": "Vous avez fait 1 tâche", "mine": "Vous avez fait {n} tâches",
+        "more": "{head}, {d} de plus que la semaine précédente.",
+        "fewer": "{head}, {d} de moins que la semaine précédente.",
+        "same": "{head}, autant que la semaine précédente.", "plain": "{head}.",
+        "none": "Rien n’a été fait cette semaine.", "none_mine": "Vous n’avez rien fait cette semaine.",
+        "strongest": "Le meilleur jour a été {day}, avec {n}.",
+        "strongest_mine": "Votre meilleur jour a été {day}, avec {n}.",
+        "took": "{name} a fait {k} tâches sur {n} dans « {list} ».",
+        "steady": "« {title} » revient à {name} depuis quatre semaines.",
+        "open_one": "« {a} » est ouverte depuis {da} jours. La reporter ou l’abandonner ?",
+        "open_two": "« {a} » est ouverte depuis {da} jours, « {b} » depuis {db}. Les reporter ou les abandonner ?",
+        "emptied_one": "« {list} » a été entièrement cochée une fois.",
+        "emptied": "« {list} » a été entièrement cochée {n} fois.",
+        "frequent": "Le plus souvent : {titles}.",
+    },
 }
 
 

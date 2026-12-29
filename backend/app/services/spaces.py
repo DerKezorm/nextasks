@@ -39,18 +39,18 @@ from . import cursor, rotation
 
 logger = logging.getLogger("nextasks.spaces")
 
-PRIVATE_NAMES = {"de": "Privat", "en": "Private"}
-FIRST_LIST_NAMES = {"de": "Aufgaben", "en": "Tasks"}
+PRIVATE_NAMES = {"de": "Privat", "en": "Private", "fr": "Privé"}
+FIRST_LIST_NAMES = {"de": "Aufgaben", "en": "Tasks", "fr": "Tâches"}
 FIRST_POSITION = "a0"
 
 
 def language_of(account: Account) -> str:
-    """``de`` or ``en`` for what the server writes for the account: its own language, else its browser's."""
+    """The language of what the server writes for the account, one nextasks ships: its own, else
+    its browser's; English for any other (an operator's own language has no words here)."""
     for candidate in (account.language, account.browser_language):
-        if candidate and candidate.lower().startswith("de"):
-            return "de"
         if candidate:
-            return "en"
+            primary = candidate.lower().replace("_", "-").split("-")[0]
+            return primary if primary in PRIVATE_NAMES else "en"
     return "en"
 
 

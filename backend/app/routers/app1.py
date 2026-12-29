@@ -224,7 +224,7 @@ class MeAccount(BaseModel):
     username: str
     operator: bool
     timezone: str
-    #: ``de`` or ``en``.
+    #: One nextasks ships: ``de``, ``en`` or ``fr``.
     language: str
     avatar_hash: str | None = None
     #: Since geraete 0.1.0 (``nexgeraete.api.me_fields``): the username, the address, the picture's hash.
