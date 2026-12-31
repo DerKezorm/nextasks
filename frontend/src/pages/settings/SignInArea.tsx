@@ -18,6 +18,7 @@ import { problemText } from '../../lib/errors'
 import { useAuth } from '../../state/auth'
 import type { Readiness } from '../../vendor/nexkonten/konten'
 import { SignInPage, type AddressQuestion } from '../../vendor/nexkonten/SignInPage'
+import { SignInAgain } from './SignInAgain'
 import { SignInProviders, type ErrorOf, type OidcAdminCalls, type OidcProviderForm, type OidcProviderRow } from '../../vendor/nexoidc/SignInProviders'
 
 const APP = 'nextasks'
@@ -44,6 +45,8 @@ export function SignInArea() {
   const { me } = useAuth()
   const [view, setView] = useState<SignInSettingsView | null>(null)
   const [readiness, setReadiness] = useState<Readiness | null>(null)
+  /** A refused change, for the way to a fresh sign-in; the sentence stands in the module's page. */
+  const [refusal, setRefusal] = useState<unknown>(null)
   const [opened, setOpened] = useDevicePref('fold.ready', (raw) => {
     try {
       const value = raw ? (JSON.parse(raw) as unknown) : {}
@@ -77,6 +80,8 @@ export function SignInArea() {
   }
 
   return (
+    <>
+    <SignInAgain refusal={refusal} />
     <SignInPage
       t={translate}
       app={APP}
@@ -85,7 +90,13 @@ export function SignInArea() {
       publicUrl={view.public_url}
       operatorHasPassword={me.sign_in === 'password'}
       onChange={async (change, password) => {
-        setView(await signInApi.save(change, password ?? ''))
+        setRefusal(null)
+        try {
+          setView(await signInApi.save(change, password ?? ''))
+        } catch (error) {
+          setRefusal(error)
+          throw error
+        }
         setReadiness(await signInApi.readiness<Readiness>().catch(() => null))
       }}
       onSaveAddress={saveAddress}
@@ -95,5 +106,6 @@ export function SignInArea() {
       onOpenChange={(key, open) => setOpened(JSON.stringify({ ...opened, [key]: open }))}
       providers={<SignInProviders t={translate} app={APP} apiPrefix="/api" calls={CALLS} errorOf={errorOf} publicUrl={view.public_url} onAddress={load} />}
     />
+    </>
   )
 }

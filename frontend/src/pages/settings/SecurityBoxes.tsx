@@ -1,5 +1,5 @@
 /**
- * "Sign-in and security": the boxes come from the shared account module (konten 1.4.0, `SecurityBoxes`, E70): the
+ * "Sign-in and security": the boxes come from the shared account module (konten 1.5.1, `SecurityBoxes`, E70): the
  * second factor with its recovery codes, the passkeys, "Signed-in devices", and after a password set through a link
  * "These devices still have access". Here only what nextasks hands in: its calls (`securityCalls`), its account, its
  * error words, its dates in the account's own time zone (`when`/`day`, E14/E65), and loading the account again after a
@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 
 import { securityCalls, type Me } from '../../api/client'
 import { problemText } from '../../lib/errors'
+import { signInAgain } from '../../lib/freshSignIn'
 import { useDay, useWhen } from '../../lib/useWhen'
 import { useAuth } from '../../state/auth'
 import {
@@ -56,7 +57,7 @@ function useWords() {
 export function SecondFactor({ me }: { me: Me }) {
   const { t, language } = useWords()
   const { refresh } = useAuth()
-  return <SecondFactorBoxes t={t} problem={problemText} language={language} account={securityAccount(me)} calls={securityCalls} onChanged={refresh} />
+  return <SecondFactorBoxes t={t} problem={problemText} signInAgain={(error) => signInAgain(error, t)} language={language} account={securityAccount(me)} calls={securityCalls} onChanged={refresh} />
 }
 
 /** The own passkeys: list, add (one window: name and password, then the browser), remove; adding only where the
@@ -64,7 +65,7 @@ export function SecondFactor({ me }: { me: Me }) {
 export function PasskeysBox({ me }: { me: Me }) {
   const { t, language, when, day } = useWords()
   const { refresh } = useAuth()
-  return <ModulePasskeysBox t={t} problem={problemText} language={language} when={when} day={day} account={securityAccount(me)} calls={securityCalls} onChanged={refresh} signInHref={areaPath('sign-in')} />
+  return <ModulePasskeysBox t={t} problem={problemText} signInAgain={(error) => signInAgain(error, t)} language={language} when={when} day={day} account={securityAccount(me)} calls={securityCalls} onChanged={refresh} signInHref={areaPath('sign-in')} />
 }
 
 /**

@@ -127,7 +127,7 @@ export function AccountsTab() {
             />
           ))}
         </Rows>
-        <Feedback problem={action.problem} done={action.done} />
+        <Feedback problem={action.problem} refusal={action.refusal} done={action.done} />
       </Card>
 
       {invites.length > 0 && (
@@ -275,7 +275,7 @@ function ManageDialog({ row, ownId, operatorHasPassword, mailServer, onClose, on
           ))}
           {/* The device module's part (geraete 0.1.0): how many devices, which kind, when last; never what is on them. */}
           <AccountDevicesPart request={deviceRequest} base={DEVICES_BASE} accountId={row.id} name={name} blocked={Boolean(row.blocked_at || row.deleted_at)} language={lang} when={(iso, language) => momentIn(iso, language, zone)} />
-          <Feedback problem={action.problem} done={action.done} />
+          <Feedback problem={action.problem} refusal={action.refusal} done={action.done} />
         </div>
       </Dialog>
       {pending && (
@@ -400,7 +400,7 @@ function ConfirmAct({ row, name, pending, operatorHasPassword, onCancel, onDone 
       {asksPassword && operatorHasPassword && (
         <Field label={t('account.password')} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />
       )}
-      <Feedback problem={action.problem} />
+      <Feedback problem={action.problem} refusal={action.refusal} />
     </ConfirmDialog>
   )
 }
@@ -442,7 +442,7 @@ function NameDialog({ row, field, operatorHasPassword, onClose, onSaved }: {
         />
         <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{t(confirmLine(operatorHasPassword))}</p>
         {operatorHasPassword && <Field label={t('account.password')} type="password" autoComplete="current-password" value={own} onChange={(event) => setOwn(event.target.value)} />}
-        <Feedback problem={action.problem} />
+        <Feedback problem={action.problem} refusal={action.refusal} />
         <div className="flex flex-wrap justify-end gap-2">
           <AccountButton name="cancel" onClick={onClose}>
             {t('common.cancel')}
@@ -529,7 +529,7 @@ function ResetLinkDialog({ row, name, mailServer, operatorHasPassword, onClose }
           />
           <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{t(confirmLine(operatorHasPassword))}</p>
           {operatorHasPassword && <Field label={t('account.password')} type="password" autoComplete="current-password" value={own} onChange={(event) => setOwn(event.target.value)} />}
-          <Feedback problem={action.problem} />
+          <Feedback problem={action.problem} refusal={action.refusal} />
           <div className="flex flex-wrap justify-end gap-2">
             <AccountButton name="cancel" onClick={onClose}>
               {t('common.cancel')}
@@ -595,7 +595,7 @@ function InviteDialog({ onClose, onMade }: { onClose: () => void; onMade: () => 
             />
           )}
           {fields.includes('sendMail') && <CheckboxRow label={t(INVITE_DIALOG.sendMail)} checked={send} onChange={setSend} />}
-          <Feedback problem={action.problem} />
+          <Feedback problem={action.problem} refusal={action.refusal} />
           <div className="flex flex-wrap justify-end gap-2">
             <AccountButton name="cancel" onClick={onClose}>
               {t('common.cancel')}

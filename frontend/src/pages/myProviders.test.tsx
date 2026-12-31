@@ -181,4 +181,64 @@ describe('an account without a password that has to sign in again first', () => 
     await click(button(page.querySelector('[data-testid="mail-offer"]')!, i18n.t('account.providerEmailTake')))
     expect(again(page)!.textContent).toBe('Sign in with Microsoft')
   })
+
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  /** The operator without a password, every change of the pages refused for want of a fresh sign-in. */
+  async function operator(area: string): Promise<HTMLElement> {
+    const { server, robin } = smallWorld()
+    server.accounts.get(robin)!.viaProvider = true
+    const backup = { name: 'one.zip', size: 10, created: '2026-12-01T03:00:00Z', kind: 'manual', note: '', version: '1', uploaded: false, locked: false, readable: true, facts: {} }
+    const signIn = { password_login: true, factor_required: true, passkeys_allowed: true, passkeys: 0, public_url: 'https://tasks.example.com' }
+    const shown = server.handle.bind(server)
+    server.handle = async (method, url, body, ...rest) => {
+      const path = new URL(url, 'http://localhost').pathname
+      const about = ['/api/accounts/', '/api/server/'].some((start) => path.startsWith(start))
+      if (method !== 'GET' && about) return refusal(403, 'fresh_sign_in_required', { minutes: 5, providers: [{ slug: 'entra', label: 'Microsoft' }] })
+      if (path === '/api/server/sign-in') return { status: 200, body: signIn }
+      const answer = await shown(method, url, body, ...rest)
+      if (path === '/api/server/storage/backups') return { status: 200, body: { ...(answer as { body: object }).body, count: 1, backups: [backup] } }
+      return answer
+    }
+    // The harness keeps the page's address to itself; what an earlier way back left in it does not come along.
+    window.history.replaceState(null, '', `/settings/${area}?linked=entra`)
+    const page = await mount(server, `/settings/${area}`)
+    await settle()
+    return page
+  }
+
+  /** The button to the provider is there and comes back to the page. */
+  async function leads(place: HTMLElement, area: string): Promise<void> {
+    await click(button(again(place)!, 'Sign in with Microsoft'))
+    expect(scene.assigned).toEqual([`/api/oidc/entra/start?next=${encodeURIComponent(`/settings/${area}`)}&fresh=1`])
+  }
+
+  it('gets it as the operator in the dialogs of an account', async () => {
+    const page = await operator('accounts')
+    await click([...page.querySelectorAll('[data-testid="account-manage"]')].find((entry) => entry.getAttribute('aria-label')?.includes('Alex')) ?? null)
+    await settle()
+    expect(again(document.body)).toBeNull()
+    await click(document.querySelector('[data-testid="manage-dialog"] [data-testid="manage-account.resetLink"]'))
+    const asked = document.querySelector<HTMLElement>('[data-testid="reset-link-dialog"]')!
+    await submit(asked.querySelector('form'))
+    await leads(asked, 'accounts')
+  })
+
+  it('gets it where the second factor stops being required', async () => {
+    const page = await operator('sign-in')
+    expect(again(page)).toBeNull()
+    await click(page.querySelector('[data-testid="sign-in-factor"]'))
+    await click([...document.querySelectorAll('[data-testid="sign-in-factor-off"] button')].at(-1) ?? null)
+    await settle()
+    await leads(page, 'sign-in')
+  })
+
+  it('gets it where a backup is to be deleted', async () => {
+    const page = await operator('storage')
+    await click([...page.querySelectorAll('[data-testid="backup-one.zip"] button')].at(-1) ?? null)
+    expect(again(page)).toBeNull()
+    await click([...document.querySelectorAll('[data-testid="backup-confirm-delete"] button')].at(-1) ?? null)
+    await settle()
+    await leads(page, 'storage')
+  })
 })

@@ -16,7 +16,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
-import { api, ApiError, authApi, type MyProvider } from '../../api/client'
+import { api, authApi, type MyProvider } from '../../api/client'
 import { TimeZone } from '../../components/AccountParts'
 import { AccountButton } from '../../components/AccountButton'
 import { Avatar } from '../../components/Avatar'
@@ -67,8 +67,8 @@ export function AccountTab({ part }: { part: AccountPart }) {
   const again = usePasswordConfirm(next)
   const [done, setDone] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
-  /** The providers of a refused change that needs a fresh sign-in: an account without a password has nothing to type. */
-  const [signInAt, setSignInAt] = useState<unknown>(null)
+  /** A refused change, for the way to a fresh sign-in: an account without a password has nothing to type. */
+  const [refusal, setRefusal] = useState<unknown>(null)
   const [dialogProblem, setDialogProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   // Built-in languages at once, the operator's own as soon as the server answered (the shared module sprachen).
@@ -81,7 +81,7 @@ export function AccountTab({ part }: { part: AccountPart }) {
   const run = async (action: () => Promise<unknown>, success: string) => {
     setBusy(true)
     setProblem(null)
-    setSignInAt(null)
+    setRefusal(null)
     setDone(null)
     try {
       await action()
@@ -95,7 +95,7 @@ export function AccountTab({ part }: { part: AccountPart }) {
         return true
       }
       setProblem(problemText(error))
-      if (error instanceof ApiError && error.code === 'fresh_sign_in_required') setSignInAt(error.values.providers)
+      setRefusal(error)
       return false
     } finally {
       setBusy(false)
@@ -159,7 +159,7 @@ export function AccountTab({ part }: { part: AccountPart }) {
         {problem && (
           <Notice tone="danger">
             {problem}
-            <SignInAgain providers={signInAt} />
+            <SignInAgain refusal={refusal} />
           </Notice>
         )}
         {done && <Notice tone="ok">{done}</Notice>}
