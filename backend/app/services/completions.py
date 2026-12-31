@@ -31,7 +31,7 @@ from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
 from ..models import Account, Completion, Reminder, Setting
-from . import clock, records, wiederholung
+from . import clock, records, times, wiederholung
 
 logger = logging.getLogger("nextasks.completions")
 
@@ -58,7 +58,10 @@ def _zone_of(session: Session, account_id: int | None) -> str:
 
 def _is_copy_of(original_id: str, copy: Reminder) -> bool:
     try:
-        return wiederholung.copy_id(original_id, copy.due_date or "") == copy.id
+        day = copy.due_date or ""
+        return (wiederholung.copy_id(original_id, day) == copy.id
+                or bool(copy.due_time)
+                and wiederholung.copy_id(original_id, times.occurrence(day, str(copy.due_time))) == copy.id)
     except ValueError:
         return False
 

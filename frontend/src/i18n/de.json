@@ -715,6 +715,11 @@
     "due": "Fällig",
     "date": "Datum",
     "time": "Uhrzeit",
+    "times": "Uhrzeiten des Tages",
+    "timeAt": "Uhrzeit {{n}}",
+    "timeDone": "Erledigt",
+    "removeTime": "{{time}} entfernen",
+    "addTime": "Weitere Uhrzeit",
     "noDate": "Ohne Datum",
     "today": "Heute",
     "repeat": "Wiederholen",
@@ -1148,6 +1153,7 @@
     "since": "seit {{month}}"
   },
   "today": {
+    "thenAt": "· dann {{times}}",
     "sub": "{{day}} · aus allen Bereichen",
     "timed": "Mit Uhrzeit",
     "anytime": "Irgendwann heute",

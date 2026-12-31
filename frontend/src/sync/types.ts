@@ -108,6 +108,9 @@ export interface Reminder {
   deleted_at: string | null
   /** Taking turns (contract 0.9): account ids in the order of the turn; empty is off. `lib/rotation.ts`. */
   rotation: number[]
+  /** Several times in one day (contract 0.12): all of them, sorted, `due_time` the one it stands on; empty: only that
+   * one. `sync/times.ts`. */
+  times: string[]
 }
 
 export interface Attachment {
@@ -229,6 +232,9 @@ export interface CompleteOp {
   occurrence: string | null
   at: string
   on: string
+  /** Only for a task with several times in one day: the one it stood on, and the time of day here. */
+  time?: string
+  now?: string
 }
 
 export interface PositionOp {

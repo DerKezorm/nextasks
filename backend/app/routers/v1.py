@@ -53,7 +53,8 @@ router = APIRouter(prefix="/api/v1", tags=["api v1"])
 #: What this server's ``/api/v1`` offers; a program asks for a word before it uses it.
 #: ``lucide_symbols``: the ``icon`` of spaces and lists is a lucide name for a caller that sends
 #: ``X-Nex-Symbols: lucide`` (0.12.0); one that does not keeps the short names of before (``services/symbols.py``).
-FEATURES = ["tasks", "dashboard", "external_ref", "members", "stats", "rotation", "comments", "lucide_symbols"]
+FEATURES = ["tasks", "dashboard", "external_ref", "members", "stats", "rotation", "comments", "lucide_symbols",
+            "due_times"]
 MAX_IDS = 200
 DEFAULT_LIMIT = 100
 MAX_LIMIT = 500
@@ -272,6 +273,7 @@ class TaskOut(BaseModel):
     #: Taking turns: the people in the order of their turn (``assignees`` holds whose turn it is); empty is off. Works
     #: only on a repeating task in a shared space.
     rotation: list[Person]
+    due_times: list[str]
     completed: bool
     completed_at: str | None = None
     completed_by: Person | None = None
@@ -326,6 +328,7 @@ class TaskIn(BaseModel):
     tags: Any = None
     assignees: Any = None
     rotation: Any = None
+    due_times: Any = None
     external_ref: Any = None
 
 
@@ -343,6 +346,7 @@ class TaskChange(BaseModel):
     tags: Any = None
     assignees: Any = None
     rotation: Any = None
+    due_times: Any = None
     list_id: Any = None
     section_id: Any = None
     completed: Any = None

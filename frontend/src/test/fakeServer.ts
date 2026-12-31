@@ -616,7 +616,7 @@ export class FakeServer {
         } else this.rows.set(`reminder:${id}`, { kind: 'reminder', id, data: record.data, clock: record.clock, cursor: this.bump() })
       },
     }
-    const outcome = applyComplete(world, op.id, op.occurrence, op.at, op.on, account)
+    const outcome = applyComplete(world, op.id, op.occurrence, op.at, op.on, account, op)
     const copyRow = outcome.copy_id ? this.row('reminder', outcome.copy_id) : op.occurrence ? undefined : undefined
     const copy = copyRow ? this.item(copyRow, account) : null
     if (outcome.code !== 'ok') return this.result(op.op_id, false, outcome.code, row, account)

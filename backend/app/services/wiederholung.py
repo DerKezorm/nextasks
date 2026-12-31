@@ -19,6 +19,8 @@ import uuid
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from . import times
+
 __all__ = [
     "InvalidRule",
     "Rule",
@@ -268,8 +270,10 @@ def next_rule(rule: str) -> str:
 
 
 def copy_id(original_id: str, occurrence: date | str) -> str:
-    """UUIDv5 with namespace = id of the original, name = occurrence as YYYY-MM-DD, lower case."""
-    name = _as_date(occurrence).isoformat()
+    """UUIDv5 with namespace = id of the original, name = occurrence as YYYY-MM-DD, lower case; one of several times in
+    a day is named ``YYYY-MM-DDTHH:MM`` (``times.occurrence``)."""
+    timed = isinstance(occurrence, str) and "T" in occurrence
+    name = str(occurrence) if timed else _as_date(occurrence).isoformat()
     return str(uuid.uuid5(uuid.UUID(original_id), name)).lower()
 
 
@@ -280,13 +284,18 @@ def complete(
     on: date | str,
     by: int | None,
     existing_ids: set[str] | frozenset[str] = frozenset(),
+    now: str | None = None,
+    seen: str | None = None,
 ) -> dict:
     """What completing a reminder does.
 
     ``reminder`` holds the fields from the data model (at least ``id``, ``due_date``, ``due_time``, ``repeat``,
     ``repeat_from``, ``completed_at``). ``at`` is the time of completing (``YYYY-MM-DDTHH:MM:SS.sssZ``),
     ``on`` the day of completing in the device's time zone, ``by`` the account (None locally).
-    ``existing_ids`` are the reminder ids the caller already has (to find an existing copy).
+    ``existing_ids`` are the reminder ids the caller already has (to find an existing copy). ``now`` is the time of day
+    of completing where the person is (``HH:MM``); it counts only for a reminder with several times in one day
+    (``services/times.py``), which first goes through them. ``seen`` is the time such a reminder stood on where it was
+    ticked off: another one now, and somebody else was faster.
 
     Returns ``{"result", "original", "copy", "copy_id", "next_due", "subtasks"}``:
 
@@ -302,6 +311,25 @@ def complete(
     due = reminder.get("due_date")
     repeat = reminder.get("repeat") if due else None
     repeat_from = reminder.get("repeat_from") or "due"
+
+    following = None if reminder.get("completed_at") else times.following(reminder.get("times"), due,
+                                                                          reminder.get("due_time"), on, now)
+    several = times.active(reminder.get("times"), due, reminder.get("due_time"))
+    if several and seen is not None and occurrence == due and seen != reminder["due_time"]:
+        there = copy_id(reminder["id"], times.occurrence(due, seen)) in existing_ids
+        return {"result": "already_done" if there else "due_changed", **nothing}
+    if following is not None:
+        if occurrence is not None and occurrence != due:
+            there = copy_id(reminder["id"], occurrence) in existing_ids
+            return {"result": "already_done" if there else "due_changed", **nothing}
+        cid = copy_id(reminder["id"], times.occurrence(due, reminder["due_time"]))
+        fields = {"due_date": due, "due_time": following}
+        copy = None if cid in existing_ids else {
+            **reminder, "id": cid, "repeat": None, "repeat_from": "due", "times": [], "completed_at": at,
+            "completed_by": by, "parent_id": None}
+        return {"result": "copy" if copy else "moved_on",
+                "original": {**fields, "repeat": reminder.get("repeat"), "repeat_from": repeat_from},
+                "copy": copy, "copy_id": cid, "next_due": fields, "subtasks": "reopen"}
 
     if repeat is None:
         if reminder.get("completed_at"):
@@ -340,12 +368,14 @@ def complete(
         id=cid,
         repeat=None,
         repeat_from="due",
+        times=[],
         due_date=occurrence,
         completed_at=at,
         completed_by=by,
         parent_id=None,
     )
-    next_fields = {"due_date": nxt.isoformat(), "due_time": reminder.get("due_time")}
+    day_times = reminder.get("times") or []
+    next_fields = {"due_date": nxt.isoformat(), "due_time": day_times[0] if day_times else reminder.get("due_time")}
     if there:
         return {
             "result": "moved_on",

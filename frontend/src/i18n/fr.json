@@ -715,6 +715,11 @@
     "due": "Échéance",
     "date": "Date",
     "time": "Heure",
+    "times": "Heures de la journée",
+    "timeAt": "Heure {{n}}",
+    "timeDone": "Terminé",
+    "removeTime": "Retirer {{time}}",
+    "addTime": "Autre heure",
     "noDate": "Sans date",
     "today": "Aujourd’hui",
     "repeat": "Répétition",
@@ -1148,6 +1153,7 @@
     "since": "depuis {{month}}"
   },
   "today": {
+    "thenAt": "· puis {{times}}",
     "sub": "{{day}} · de tous les espaces",
     "timed": "Avec une heure",
     "anytime": "Dans la journée",

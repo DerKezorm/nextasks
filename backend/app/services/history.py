@@ -67,7 +67,8 @@ def _skipped(row: Reminder, old_date: Any, old_time: Any) -> bool:
     server takes a day either side of its own, as the device's zone may differ."""
     old_repeat, _ = _before(row, "repeat")
     old_from, _ = _before(row, "repeat_from")
-    if not old_repeat or not old_date or not row.due_date or row.completed_at or row.due_time != old_time:
+    if not old_repeat or not old_date or not row.due_date or row.completed_at \
+            or row.due_time not in (old_time, *list(row.times or [])[:1]):
         return False
     try:
         if row.repeat != wiederholung.next_rule(old_repeat) or (row.repeat_from or "due") != (old_from or "due"):

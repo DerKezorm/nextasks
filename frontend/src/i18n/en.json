@@ -715,6 +715,11 @@
     "due": "Due",
     "date": "Date",
     "time": "Time",
+    "times": "Times of the day",
+    "timeAt": "Time {{n}}",
+    "timeDone": "Done",
+    "removeTime": "Remove {{time}}",
+    "addTime": "Another time",
     "noDate": "No date",
     "today": "Today",
     "repeat": "Repeat",
@@ -1148,6 +1153,7 @@
     "since": "since {{month}}"
   },
   "today": {
+    "thenAt": "· then {{times}}",
     "sub": "{{day}} · from all spaces",
     "timed": "With a time",
     "anytime": "Some time today",

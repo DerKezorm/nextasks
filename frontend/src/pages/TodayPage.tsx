@@ -19,7 +19,7 @@ import { ReminderGroup, type RowExtras } from '../components/ReminderRow'
 import { FamilyCard, FocusCard, ProgressCard, TomorrowCard, WeekBand, WeekCard, WhoSwitch } from '../components/TodayParts'
 import { dueChange, moveToDay } from '../lib/actions'
 import { useDevicePref } from '../lib/devicePref'
-import { localDay, localTime, longDay } from '../lib/due'
+import { localDay, localTime, longDay, shownTimes } from '../lib/due'
 import { FocusProvider, useFocusState } from '../lib/focus'
 import { showNotice } from '../lib/notice'
 import { isAlone, isSharedList } from '../lib/shared'
@@ -27,6 +27,7 @@ import { dueOn, focusTask, fromNow, keepsWho, nowIndex, progressOf, sharingWith,
 import { lastWeek, useTodayStats } from '../lib/todayStats'
 import { useEngine, useView } from '../state/sync'
 import { addDays } from '../sync/repeat'
+import { laterTimes } from '../sync/times'
 import type { Reminder } from '../sync/types'
 import { personName } from '../components/People'
 
@@ -102,6 +103,7 @@ export function TodayPage() {
         <span className={'inline-flex items-center gap-1 font-semibold ' + (away.late ? 'text-late' : 'text-accent-400')} data-testid="from-now">
           {away.late && <Clock className="h-[13px] w-[13px]" aria-hidden />}
           {t(`today.time.${away.key}`, { n: away.value })}
+          {laterTimes(reminder).length > 0 && <span className="font-normal text-mist-500" data-testid="later-times">{t('today.thenAt', { times: shownTimes(reminder).join(', ') })}</span>}
         </span>
       ),
     }

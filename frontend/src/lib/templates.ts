@@ -5,9 +5,10 @@
  * app and every other device see it as any list.
  */
 import type { SyncEngine } from '../sync/engine'
-import { copyId } from '../sync/complete'
+import { copyIds } from '../sync/complete'
 import { byPosition, keysBetween } from '../sync/position'
 import { addDays, weekdayOf } from '../sync/repeat'
+import { firstTime } from '../sync/times'
 import type { Data, Reminder } from '../sync/types'
 import { uuid4 } from '../sync/uuid'
 import type { View } from '../sync/view'
@@ -99,7 +100,7 @@ export function fillList(engine: SyncEngine, listId: string, kind: TemplateKind,
 /** Whether a done task is the kept copy of one occurrence of a repeating task (history, not a task of its own). */
 function isRepeatCopy(reminder: Reminder, all: Reminder[]): boolean {
   if (!reminder.completed_at || !reminder.due_date) return false
-  return all.some((other) => other.id !== reminder.id && !!other.repeat && copyId(other.id, reminder.due_date!) === reminder.id)
+  return all.some((other) => other.id !== reminder.id && (!!other.repeat || other.times.length > 0) && copyIds({ id: other.id, occurrence: reminder.due_date, time: reminder.due_time ?? undefined }).includes(reminder.id))
 }
 
 /**
@@ -139,7 +140,8 @@ export function copyList(engine: SyncEngine, view: View, sourceId: string, optio
     }
     if (options.keepDates && r.due_date) {
       fields.due_date = r.due_date
-      fields.due_time = r.due_time
+      fields.due_time = firstTime(r)
+      if (r.times.length) fields.times = r.times
       fields.repeat = r.repeat
       fields.repeat_from = r.repeat_from
     }

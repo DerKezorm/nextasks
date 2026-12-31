@@ -551,6 +551,8 @@ class Reminder(Base):
     url: Mapped[str | None] = mapped_column(String(2000), nullable=True)
     due_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
     due_time: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    #: Several times in one day (``services/times.py``): all of them, ``due_time`` among them; empty: only that one.
+    times: Mapped[Any] = mapped_column(JSON, nullable=True, default=list)
     repeat: Mapped[str | None] = mapped_column(String(200), nullable=True)
     repeat_from: Mapped[str] = mapped_column(String(16), default="due")
     location: Mapped[Any] = mapped_column(JSON, nullable=True)

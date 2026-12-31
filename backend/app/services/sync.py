@@ -57,6 +57,7 @@ from . import (  # noqa: F401
     records,
     rotation,
     spaces,
+    times,
     wiederholung,
 )
 
@@ -312,7 +313,7 @@ def _create(db: Session, caller: Caller, kind: str, item_id: str, incoming: reco
             parent_id=data["parent_id"], position=data["position"], title=data["title"], notes=data["notes"],
             url=data["url"], due_date=data["due_date"], due_time=data["due_time"], repeat=data["repeat"],
             repeat_from=data["repeat_from"], location=data["location"], flagged=data["flagged"],
-            priority=data["priority"], tags=data["tags"], assignees=kept, rotation=turn,
+            priority=data["priority"], tags=data["tags"], assignees=kept, rotation=turn, times=data["times"],
             completed_at=data["completed_at"],
             # Moved over from elsewhere already done: whoever moved it is named.
             completed_by=caller.id if data["completed_at"] is not None else None,
@@ -320,6 +321,7 @@ def _create(db: Session, caller: Caller, kind: str, item_id: str, incoming: reco
         )
         _set_trash(row, None)
         rotation.settle(row, _is_private(db, target.space_id), now_ms)
+        times.settle(row, now_ms, None, None, True)
         spaces.restamp(db, [row])
         db.add(row)
         new = [person for person in (row.assignees or []) if person != caller.id]
@@ -455,6 +457,7 @@ def _update(db: Session, caller: Caller, kind: str, row: Any, incoming: records.
     dropped: list[int] = []
     before_assignees = list(row.assignees or []) if kind == "reminder" else []
     before_rotation = list(row.rotation or []) if kind == "reminder" else []
+    before_due = (row.due_date, row.due_time) if kind == "reminder" else (None, None)
     before_deleted = getattr(row, "deleted_at", None)
     for name in fields:
         if name == "completed_by":
@@ -479,6 +482,7 @@ def _update(db: Session, caller: Caller, kind: str, row: Any, incoming: records.
     if kind == "reminder":
         # Whose turn it is stands in ``assignees`` alone; ``_filter_assignees`` keeps it so when the space changes.
         rotation.settle(row, _is_private(db, new_space), now_ms, before_assignees)
+        times.settle(row, now_ms, *before_due, "times" in taken)
     if kind == "comment":
         if not row.text and row.attachment_id is None:
             raise Failed("invalid", fields=["text"])
@@ -623,6 +627,18 @@ def complete(db: Session, caller: Caller, op: dict[str, Any], events: Events) ->
         on = records.day(op.get("on"))
     except ValueError:
         bad.append("on")
+    day_time = records.CHECKS["reminder"]["due_time"]
+    seen = now_time = None
+    for name in ("time", "now"):
+        try:
+            value = day_time(op.get(name))
+        except ValueError:
+            bad.append(name)
+            continue
+        if name == "time":
+            seen = value
+        else:
+            now_time = value
     if bad:
         raise Failed("invalid", fields=bad)
     at_moment = records.parse_stamp(at)
@@ -640,7 +656,16 @@ def complete(db: Session, caller: Caller, op: dict[str, Any], events: Events) ->
         copy_id = wiederholung.copy_id(row.id, occurrence)
         if db.get(Reminder, copy_id) is not None or _is_gone(db, "reminder", copy_id):
             existing.add(copy_id)
-    plan = wiederholung.complete(records.data_of("reminder", row), occurrence, at, on, caller.id, existing)
+    if row.due_date and row.times:
+        for item in row.times:
+            copy_id = wiederholung.copy_id(row.id, times.occurrence(row.due_date, item))
+            if db.get(Reminder, copy_id) is not None or _is_gone(db, "reminder", copy_id):
+                existing.add(copy_id)
+        if now_time is None:
+            # A client that knows nothing of several times: the time of day of its account.
+            now_time = at_moment.astimezone(clock.zone_of(db.get(Account, caller.id).timezone)).strftime("%H:%M")
+    plan = wiederholung.complete(records.data_of("reminder", row), occurrence, at, on, caller.id, existing, now_time,
+                                 seen)
     result = plan["result"]
     if result in ("already_done", "due_changed"):
         raise Failed(result)
@@ -658,7 +683,9 @@ def complete(db: Session, caller: Caller, op: dict[str, Any], events: Events) ->
     copy = plan["copy"]
     copy_row: Reminder | None = None
     # The history tells this as done for the date, not as a new date and a new task (``services/history.py``).
-    db.info.setdefault(history.COMPLETING, {})[row.id] = occurrence
+    same_day = plan["original"]["due_date"] == row.due_date
+    done_for = times.occurrence(row.due_date, row.due_time) if same_day else occurrence
+    db.info.setdefault(history.COMPLETING, {})[row.id] = done_for
     if copy is not None:
         db.info.setdefault(history.COPIES, set()).add(copy["id"])
     # ``moved_on``: the copy of this occurrence is there already, only the original moves on (no copy in the plan).
@@ -684,7 +711,8 @@ def complete(db: Session, caller: Caller, op: dict[str, Any], events: Events) ->
     # already stays (a clock never goes back, or an older change sent again would undo the moving on).
     clocks["due"] = max(at_ms, int(clocks.get("due", 0)))
     row.clock = clocks
-    if copy_row is not None:
+    # The turn goes on with the date, not with each time of a day.
+    if copy_row is not None and not same_day:
         _take_turns(db, row, caller.id, now_ms, events)
     changed = [copy_row, row] if copy_row is not None else [row]
     for sub in _subtasks(db, row):

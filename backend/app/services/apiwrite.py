@@ -26,7 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models import Comment, ExternalRef, Member, Reminder, Section, Space, TaskList
-from . import clock, fractional, notify, records, rotation, spaces, sync
+from . import clock, fractional, notify, records, rotation, spaces, sync, times
 from .apiread import Sight
 
 
@@ -72,6 +72,7 @@ CHECKS: dict[str, Any] = {
     "url": records.CHECKS["reminder"]["url"],
     "due_date": records.CHECKS["reminder"]["due_date"],
     "due_time": records.CHECKS["reminder"]["due_time"],
+    "due_times": lambda value: [] if value is None else records.CHECKS["reminder"]["times"](value),
     "priority": lambda value: 0 if value is None else records.CHECKS["reminder"]["priority"](value),
     "flagged": lambda value: False if value is None else records.CHECKS["reminder"]["flagged"](value),
     "tags": lambda value: [] if value is None else records.CHECKS["reminder"]["tags"](value),
@@ -81,6 +82,13 @@ CHECKS: dict[str, Any] = {
     "section_id": records.uuid_or_none,
     "parent_id": records.uuid_or_none,
 }
+
+
+def _day_times(body: dict[str, Any]) -> list[str]:
+    """``due_times`` as stored; the time named beside it belongs to it."""
+    named = body.get("due_times") or []
+    extra = body.get("due_time")
+    return times.clean([*named, *([extra] if extra else [])]) if named else []
 
 
 def clean(body: dict[str, Any]) -> dict[str, Any]:
@@ -289,7 +297,13 @@ def create(caller: sync.Caller, sight: Sight, body: dict[str, Any], default_list
         if turn:
             fields["rotation"] = turn
         if body.get("due_date") is not None:
-            fields.update(due_date=body["due_date"], due_time=body.get("due_time"), repeat=None, repeat_from="due")
+            day_times = _day_times(body)
+            fields.update(due_date=body["due_date"], due_time=body.get("due_time") or next(iter(day_times), None),
+                          repeat=None, repeat_from="due")
+            if day_times:
+                fields["times"] = day_times
+        elif body.get("due_times"):
+            raise invalid("due_times")
         _put(change, None, task_id, fields)
         if key is not None:
             db.add(ExternalRef(account_id=caller.id, key=key, reminder_id=task_id))
@@ -333,6 +347,14 @@ def change_task(caller: sync.Caller, sight: Sight, task_id: str, body: dict[str,
                 raise invalid("due_time")
             if any(due[name] != getattr(row, name) for name in due):
                 fields.update(due)
+        if "due_times" in body and body["due_times"] != list(row.times or []):
+            day_times = _day_times(body)
+            if day_times and not fields.get("due_date", row.due_date):
+                raise invalid("due_times")
+            fields["times"] = day_times
+            if day_times and not fields.get("due_time", row.due_time):
+                fields.update({"due_date": row.due_date, "repeat": row.repeat, "repeat_from": row.repeat_from, **fields,
+                               "due_time": day_times[0]})
         if "list_id" in body and body["list_id"] is None:
             raise invalid("list_id")
         target = _seen_list(db, sight, body.get("list_id") or row.list_id)

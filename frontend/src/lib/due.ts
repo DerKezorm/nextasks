@@ -5,6 +5,7 @@
 import type { TFunction } from 'i18next'
 
 import { addDays, parseRule, WEEKDAYS, type Rule } from '../sync/repeat'
+import { laterTimes } from '../sync/times'
 import type { Reminder } from '../sync/types'
 
 export function localDay(date = new Date()): string {
@@ -35,14 +36,20 @@ export function dayLabel(day: string, today: string, language: string, t: TFunct
  * The due date of a row: a weekday within the week with its date ("Thursday, 17 Dec"), so the day is plain without
  * counting; with ``now`` also how far off it is ("in 6 days", "in 3 hr", "5 min ago"), see ``relativeDue``.
  */
-export function dueLabel(reminder: Pick<Reminder, 'due_date' | 'due_time'>, today: string, language: string, t: TFunction, now?: Date): string {
+export function dueLabel(reminder: Pick<Reminder, 'due_date' | 'due_time'> & Partial<Pick<Reminder, 'times'>>, today: string, language: string, t: TFunction, now?: Date): string {
   if (!reminder.due_date) return ''
   const day = reminder.due_date
   const inWeek = day > addDays(today, 1) && day <= addDays(today, 6)
   const words = inWeek ? asDate(day).toLocaleDateString(language, { weekday: 'long', day: 'numeric', month: 'short' }) : dayLabel(day, today, language, t)
-  const label = reminder.due_time ? `${words}, ${reminder.due_time}` : words
+  const label = reminder.due_time ? `${words}, ${[reminder.due_time, ...shownTimes(reminder)].join(', ')}` : words
   const far = now ? relativeDue(reminder, now, language) : ''
   return far ? `${label} · ${far}` : label
+}
+
+/** The times after the one a task stands on, as a row names them: up to two, or one and how many more. */
+export function shownTimes(reminder: Partial<Pick<Reminder, 'due_time' | 'times'>>): string[] {
+  const later = laterTimes(reminder)
+  return later.length > 2 ? [`${later[0]} +${later.length - 1}`] : later
 }
 
 /**

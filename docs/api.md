@@ -55,7 +55,8 @@ family, plus `"fields"` inside `detail` for `422 invalid_input`.
 ```json
 { "name": "robin", "display_name": "Robin", "level": "write", "time_zone": "Europe/Berlin",
   "spaces": [{"id": "…", "name": "Familie"}], "version": "0.1.0",
-  "features": ["tasks", "dashboard", "external_ref", "members", "stats", "rotation", "comments", "lucide_symbols"] }
+  "features": ["tasks", "dashboard", "external_ref", "members", "stats", "rotation", "comments", "lucide_symbols",
+                "due_times"] }
 ```
 
 `features` names what this server's `/api/v1` offers; a program asks for a feature before it uses it. `members`: the
@@ -111,7 +112,7 @@ A task as `/api/v1` shows it:
   "title": "Brot und Milch",
   "notes": "**Vollkorn**, nicht Toast", "notes_text": "Vollkorn, nicht Toast",
   "url": null,
-  "due_date": "2026-11-08", "due_time": "09:00", "repeat": null,
+  "due_date": "2026-11-08", "due_time": "09:00", "due_times": [], "repeat": null,
   "flagged": false, "priority": 0, "tags": ["einkauf"],
   "assignees": [{"id": 12, "name": "mara", "display_name": "Mara"}],
   "rotation": [],
@@ -128,6 +129,11 @@ A task as `/api/v1` shows it:
 - `priority`: 0 none, 1 low, 2 medium, 3 high. `repeat`: the rule, as in the interface, or null.
 - `assignees` and `completed_by` name accounts as `{"id", "name", "display_name"}`; an account deleted since, or one
   that shares no space with the token's account any more, has `name` and `display_name` null (a former member).
+- `due_times`: several times in one day (`["07:30", "12:30", "16:30"]`, sorted, at most 12), one task that is due and
+  notifies at each of them; empty when it has at most the one in `due_time`. `due_time` is the one the task stands on
+  now. Ticking off completes that one (and what has passed by then) and moves the task on to the next time of the day;
+  the time that was done stays as a completed copy, as with a repeating task. After the last time the task is done, or
+  goes to its next date. `[]` leaves only `due_time`.
 - `rotation` ("taking turns", "Reihum"): the people who take turns, in their order, named like `assignees`; empty
   when nobody does. It counts only on a repeating task in a shared space; then `assignees` holds exactly whose turn it
   is. When the task is ticked off (here, in the interface or in the app), the one after whoever ticked it off is in
@@ -197,7 +203,7 @@ not upload).
 
 ### `PATCH /api/v1/tasks/{id}` (write)
 
-Any of `title`, `notes`, `url`, `due_date`, `due_time`, `priority`, `flagged`, `tags`, `assignees`, `rotation`,
+Any of `title`, `notes`, `url`, `due_date`, `due_time`, `due_times`, `priority`, `flagged`, `tags`, `assignees`, `rotation`,
 `list_id`, `section_id`, and:
 
 - `"completed": true` ticks the task off, `false` opens it again. A repeating task works as in the interface: the

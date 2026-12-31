@@ -48,7 +48,7 @@ from ..models import (
     Space,
     TaskList,
 )
-from . import channels, clock, messages, notetext, notifyprefs, push, spaces, visibility
+from . import channels, clock, messages, notetext, notifyprefs, push, spaces, times, visibility
 
 logger = logging.getLogger("nextasks.notify")
 
@@ -192,12 +192,14 @@ def due_round(now: datetime | None = None) -> int:
         for row in rows:
             if row.due_date is None or row.due_time is None or in_bin(db, row):
                 continue
-            key = f"{row.id}:{row.due_date}T{row.due_time}"
-            for account_id in recipients(db, row):
+            pairs = [(day_time, account_id) for day_time in times.ringing(row.times, row.due_time)
+                     for account_id in recipients(db, row)]
+            for day_time, account_id in pairs:
+                key = f"{row.id}:{row.due_date}T{day_time}"
                 account = db.get(Account, account_id)
                 if account is None or account.shut:
                     continue
-                when = moment(row.due_date, row.due_time, account.timezone)
+                when = moment(row.due_date, day_time, account.timezone)
                 if not now - LATE < when <= now:
                     continue
                 taken = db.execute(sqlite_insert(NotifySent).values(account_id=account_id, key=key, sent_at=now)
@@ -206,27 +208,29 @@ def due_round(now: datetime | None = None) -> int:
                 if not taken:
                     continue
                 list_row = db.get(TaskList, row.list_id)
-                text = " · ".join(part for part in ((list_row.name if list_row else ""), row.due_time) if part)
+                text = " · ".join(part for part in ((list_row.name if list_row else ""), day_time) if part)
                 text = with_note(text, row, spaces.language_of(account))
                 # Vertragslücke: the contract names no texts for ``due``; title = the reminder, text = list and time.
                 pushed = push.Message(title=row.title, text=text, reminder_id=row.id, list_id=row.list_id, type="due",
                                       collapse=key, priority=row.priority)
-                notifyprefs.dispatch(db, account, "due", key, _due_mail(row, list_row),
+                notifyprefs.dispatch(db, account, "due", key, _due_mail(row, list_row, day_time),
                                      short(pushed, reminder_path(row)), at_once=True)
                 db.commit()
                 sent += 1
     return sent
 
 
-def item_of(row: Reminder, list_row: TaskList | None, base: str, who: str = "") -> messages.Item:
+def item_of(row: Reminder, list_row: TaskList | None, base: str, who: str = "",
+            day_time: str | None = None) -> messages.Item:
     return messages.Item(title=row.title, list_name=list_row.name if list_row else "",
                          link=f"{base}/lists/{row.list_id}?reminder={row.id}", due_date=row.due_date,
-                         due_time=row.due_time, who=who)
+                         due_time=day_time or row.due_time, who=who)
 
 
-def _due_mail(row: Reminder, list_row: TaskList | None) -> notifyprefs.Maker:
+def _due_mail(row: Reminder, list_row: TaskList | None, day_time: str) -> notifyprefs.Maker:
     def make(language: str, base: str, unsubscribe: str) -> messages.Message:
-        return messages.due(language, base=base, item=item_of(row, list_row, base), unsubscribe=unsubscribe)
+        return messages.due(language, base=base, item=item_of(row, list_row, base, day_time=day_time),
+                            unsubscribe=unsubscribe)
 
     return make
 

@@ -23,6 +23,7 @@ export const GROUPS: Partial<Record<Kind, Record<string, string[]>>> = {
     completion: ['completed_at', 'completed_by'],
     deleted_at: ['deleted_at'],
     rotation: ['rotation'],
+    times: ['times'],
   },
   list_pref: { show_completed: ['show_completed'], notify_changes: ['notify_changes'], sort: ['sort'] },
   space_pref: { hidden: ['hidden'] },

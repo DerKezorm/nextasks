@@ -23,7 +23,7 @@ from ..models import MANAGER, SPACE_MEMBER, Account, Member
 from ..models import Space as SpaceRow
 from ..vendor import nexmcp
 from ..vendor.nexmcp import Tool, ToolError
-from . import apiread, apiwrite, records, sync
+from . import apiread, apiwrite, records, sync, times
 from .schluessel_store import CODE_PREFIX, MCP_PREFIX, REFRESH_PREFIX
 
 INSTRUCTIONS = (
@@ -293,6 +293,8 @@ _FIELDS: dict[str, Any] = {
     "url": {"type": ["string", "null"], "maxLength": 2000},
     "due_date": _DAY,
     "due_time": {"type": ["string", "null"], "maxLength": 5, "description": "HH:MM; needs a due date."},
+    "due_times": {"type": "array", "maxItems": times.MOST, "items": {"type": "string", "maxLength": 5},
+                  "description": "Several times in one day (HH:MM), one task due at each; [] for only due_time."},
     "priority": {"type": "integer", "minimum": 0, "maximum": 3, "description": "0 none, 1 low, 2 medium, 3 high."},
     "flagged": {"type": "boolean"},
     "tags": {"type": "array", "maxItems": 50, "items": {"type": "string", "maxLength": 100}},

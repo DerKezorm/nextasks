@@ -303,9 +303,11 @@ def features(db: Any) -> list[str]:
     # one that does not keeps the short names of ``symbole.json`` both ways (``services/symbols.py``).
     # ``widget_push``: a device brings the ticket of its widgets (``PUT /widgets/push``, geraete 0.2.0); they hear when
     # what they show changed (``services/widget_push.py``). Only while there is a relay, as ``push``.
+    # ``times``: a reminder takes the field ``times`` (several times in one day, contract 0.12) and ``complete`` the
+    # fields ``time`` (the one it stood on) and ``now`` (the time of day where the person is); ``services/times.py``.
     # ``list_sort``: a ``list_pref`` takes the field ``sort`` (contract 0.11): how this person sorts the list.
     offered = ["changes", "batch", "files", "wait", "invites", "space_prefs", "filters", "devices", "own_colors",
-               "rotation", "comments", "shares", "immich", symbols.FEATURE, "list_sort"]
+               "rotation", "comments", "shares", "immich", symbols.FEATURE, "list_sort", "times"]
     if push.relay_url():
         offered.append("push")
     offered += widget_push.WIDGETS.features()

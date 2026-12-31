@@ -4,7 +4,8 @@
  */
 import { step } from './repeat'
 import { afterCompletion } from './rotation'
-import type { Clock, Data } from './types'
+import { followingTime, timeOccurrence } from './times'
+import type { Clock, CompleteOp, Data } from './types'
 import { uuid5 } from './uuid'
 
 export interface Stored {
@@ -33,7 +34,13 @@ export function copyId(id: string, occurrence: string): string {
   return uuid5(id, occurrence)
 }
 
-export function applyComplete(world: CompleteWorld, id: string, occurrence: string | null, at: string, on: string, by: number | null): CompleteOutcome {
+/** The ids a done copy of this `complete` may have: of the date, or of one of its times. */
+export function copyIds(op: Pick<CompleteOp, 'id' | 'occurrence' | 'time'>): string[] {
+  if (!op.occurrence) return []
+  return [copyId(op.id, op.occurrence), ...(op.time ? [copyId(op.id, timeOccurrence(op.occurrence, op.time))] : [])]
+}
+
+export function applyComplete(world: CompleteWorld, id: string, occurrence: string | null, at: string, on: string, by: number | null, day: Pick<CompleteOp, 'time' | 'now'> = {}): CompleteOutcome {
   const original = world.reminder(id)
   if (!original) throw new Error('no such reminder')
   const time = Date.parse(at)
@@ -54,6 +61,44 @@ export function applyComplete(world: CompleteWorld, id: string, occurrence: stri
     for (const child of world.children(id)) if (!child.data.completed_at) finish(child, child.data.id as string)
   }
 
+  /** Its subtasks open again as the original moves on. */
+  const reopenChildren = () => {
+    for (const child of world.children(id)) {
+      if (!child.data.completed_at) continue
+      child.data.completed_at = null
+      child.data.completed_by = null
+      child.clock.completion = time
+      world.save(child.data.id as string, child)
+      touched.push(child.data.id as string)
+    }
+  }
+  /** The done copy: everything of the original, but without repetition, on the day it was due, done now. */
+  const keepCopy = (copy: string, dueDate: string) => {
+    const copyData: Data = { ...structuredClone(data), id: copy, repeat: null, repeat_from: 'due', times: [], due_date: dueDate, completed_at: at, completed_by: by, parent_id: null }
+    const copyClock: Clock = {}
+    for (const key of Object.keys(original.clock)) copyClock[key] = time
+    world.save(copy, { data: copyData, clock: copyClock })
+    touched.push(copy)
+  }
+
+  // Several times in one day: first through them, each done one stays behind as a copy.
+  const times = (data.times as string[] | undefined) ?? []
+  const stands = (data.due_time as string | null) ?? null
+  if (due && stands && times.length && !data.completed_at) {
+    if (day.time && occurrence === due && day.time !== stands) return { code: world.reminder(copyId(id, timeOccurrence(due, day.time))) ? 'already_done' : 'due_changed', copy_id: null, next_due: null, touched }
+    const next = followingTime({ times, due_date: due, due_time: stands }, on, day.now ?? null)
+    if (next && (occurrence === null || occurrence === due)) {
+      const copy = copyId(id, timeOccurrence(due, stands))
+      if (!world.reminder(copy)) keepCopy(copy, due)
+      data.due_time = next
+      original.clock.due = time
+      world.save(id, original)
+      touched.push(id)
+      reopenChildren()
+      return { code: 'ok', copy_id: copy, next_due: { due_date: due, due_time: next }, touched }
+    }
+  }
+
   if (!repeat) {
     if (data.completed_at) return { code: 'already_done', copy_id: null, next_due: null, touched }
     finishWithChildren()
@@ -72,19 +117,13 @@ export function applyComplete(world: CompleteWorld, id: string, occurrence: stri
     return { code: 'ok', copy_id: null, next_due: null, touched }
   }
 
-  // The done copy: everything of the original, but without repetition, on the day it was due, done now. Is it there
-  // already while the original stands on its occurrence again (set back by hand), only the original moves on.
-  if (!there) {
-    const copyData: Data = { ...structuredClone(data), id: copy, repeat: null, repeat_from: 'due', due_date: occurrence, completed_at: at, completed_by: by, parent_id: null }
-    const copyClock: Clock = {}
-    for (const key of Object.keys(original.clock)) copyClock[key] = time
-    world.save(copy!, { data: copyData, clock: copyClock })
-    touched.push(copy!)
-  }
+  // Is the copy there already while the original stands on its occurrence again (set back by hand), only the original moves on.
+  if (!there) keepCopy(copy!, occurrence!)
 
   // The original moves on; its subtasks open again. Taking turns, the next one is in charge of it; a copy there
   // already moved the turn on when it was made.
   data.due_date = outcome.due
+  if (times.length) data.due_time = times[0]
   data.repeat = outcome.repeat
   original.clock.due = time
   const rotation = (data.rotation as number[] | undefined) ?? []
@@ -94,13 +133,6 @@ export function applyComplete(world: CompleteWorld, id: string, occurrence: stri
   }
   world.save(id, original)
   touched.push(id)
-  for (const child of world.children(id)) {
-    if (!child.data.completed_at) continue
-    child.data.completed_at = null
-    child.data.completed_by = null
-    child.clock.completion = time
-    world.save(child.data.id as string, child)
-    touched.push(child.data.id as string)
-  }
+  reopenChildren()
   return { code: 'ok', copy_id: copy, next_due: { due_date: outcome.due, due_time: (data.due_time as string | null) ?? null }, touched }
 }

@@ -71,6 +71,7 @@ export function readReminder(raw: Reminder, reminders: Map<string, Reminder>, se
   const out = { ...raw }
   // A record from before taking turns has no rotation.
   if (!Array.isArray(out.rotation)) out.rotation = []
+  if (!Array.isArray(out.times)) out.times = []
   if (out.parent_id) {
     const parent = reminders.get(out.parent_id)
     if (!parent || parent.parent_id || parent.list_id !== out.list_id) out.parent_id = null
@@ -84,6 +85,7 @@ export function readReminder(raw: Reminder, reminders: Map<string, Reminder>, se
     out.due_time = null
     out.repeat = null
   }
+  if (!out.due_time) out.times = []
   return out
 }
 

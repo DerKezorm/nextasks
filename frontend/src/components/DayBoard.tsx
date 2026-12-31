@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { moveToDay, trashReminder, type Spot } from '../lib/actions'
 import { useClock } from '../lib/clock'
 import { dayColumns, type DayPaging, type ScheduledLook } from '../lib/dayColumns'
-import { dayLabel, dueLabel, localTime, longDay, overdue, relativeDue } from '../lib/due'
+import { dayLabel, dueLabel, localTime, longDay, overdue, relativeDue, shownTimes } from '../lib/due'
 import { dragging, draggedReminder, DRAG_REMINDER } from '../lib/drag'
 import { isSharedList } from '../lib/shared'
 import { useEngine, useView } from '../state/sync'
@@ -319,7 +319,7 @@ function DayCard({ reminder, today, lateColumn, inList = false, sub = false }: {
   const open = shell.selected === reminder.id
   const shared = isSharedList(view, reminder.list_id)
   // In "Overdue" the days differ, so the card says which; a day's column says only the time.
-  const when = lateColumn ? dueLabel(reminder, today, i18n.language, t) : (reminder.due_time ?? '')
+  const when = lateColumn ? dueLabel(reminder, today, i18n.language, t) : [reminder.due_time, ...shownTimes(reminder)].filter(Boolean).join(', ')
 
   const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return

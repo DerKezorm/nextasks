@@ -8,7 +8,7 @@
  *
  * With `draft` it shows a task that does not exist yet ("+ New task"): nothing is made until it has a title.
  */
-import { Bookmark, CalendarDays, ChevronRight, ChevronsUp, Clock, Download, FolderInput, Hash, Link2, ListTree, MapPin, Paperclip, Repeat, SkipForward, Trash2, Users, X, type LucideIcon } from 'lucide-react'
+import { Bookmark, CalendarDays, ChevronRight, ChevronsUp, Download, FolderInput, Hash, Link2, ListTree, MapPin, Paperclip, Repeat, SkipForward, Trash2, Users, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -33,6 +33,7 @@ import { RepeatDialog } from './RepeatDialog'
 import { RotationField } from './Rotation'
 import { useShell } from './Shell'
 import { TickBox } from './TaskParts'
+import TimesField from './TimesField'
 
 /** What a task that is not made yet does instead of writing (see `NewTaskDetail`). */
 export interface Draft {
@@ -320,10 +321,7 @@ export function DetailPane({ reminder, mode = 'popup', draft }: { reminder: Remi
               <input type="date" value={reminder.due_date ?? ''} onChange={(e) => setDue(e.target.value || null, reminder.due_time)} aria-label={t('detail.date')} className="nt-field h-9 w-auto px-2" />
               {reminder.due_date ? (
                 <>
-                  <span className="flex items-center gap-1.5">
-                    <Clock className="h-4 w-4 text-mist-500" aria-hidden />
-                    <input type="time" value={reminder.due_time ?? ''} onChange={(e) => setDue(reminder.due_date, e.target.value || null)} aria-label={t('detail.time')} className="nt-field h-9 w-auto px-2" />
-                  </span>
+                  <TimesField reminder={reminder} onSave={put} />
                   <button type="button" className="nt-btn-quiet text-xs text-mist-500" onClick={() => setDue(null, null)}>
                     {t('detail.noDate')}
                   </button>
@@ -691,6 +689,7 @@ export function NewTaskDetail({ target, mode }: { target: NewTarget; mode: 'popu
     created_at: '',
     deleted_at: null,
     rotation: [],
+    times: [],
     ...(fields as Partial<Reminder>),
   }
   return <DetailPane reminder={shown} mode={mode} draft={draft} />

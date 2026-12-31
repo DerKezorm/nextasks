@@ -52,7 +52,7 @@ export function useSomedayShown(): [boolean, (shown: boolean) => void] {
 /** "Someday" for one task: its date goes (and with it a repetition); the notice brings both back for ten seconds. */
 export function parkReminder(engine: SyncEngine, reminder: Reminder, say: (title: string) => string): void {
   if (!reminder.due_date) return
-  const before = { due_date: reminder.due_date, due_time: reminder.due_time, repeat: reminder.repeat, repeat_from: reminder.repeat_from }
+  const before = { due_date: reminder.due_date, due_time: reminder.due_time, repeat: reminder.repeat, repeat_from: reminder.repeat_from, ...(reminder.times.length ? { times: reminder.times } : {}) }
   engine.put('reminder', reminder.id, dueChange(reminder, null, null))
   showNotice({ text: say(reminder.title), undo: () => engine.put('reminder', reminder.id, before) })
 }

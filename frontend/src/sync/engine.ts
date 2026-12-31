@@ -7,7 +7,8 @@
  * Receiving: an entry from the server replaces data and clocks; only for keys with an own change still waiting, the
  * rule per field decides between entry and change (data model, "Empfangen").
  */
-import { applyComplete, copyId, type CompleteWorld, type Stored } from './complete'
+import { localTime } from '../lib/due'
+import { applyComplete, copyIds, type CompleteWorld, type Stored } from './complete'
 import { cleanTags, cleanText, COMMENT_FIXED, fieldsOf, fresh, keyOf, REQUIRED } from './fields'
 import { mergeInto } from './merge'
 import { keyAtEnd } from './position'
@@ -396,7 +397,7 @@ export class SyncEngine {
       if (op.type === 'put' || op.type === 'delete') keys.add(keyFor(op.kind, op.id))
       if (op.type === 'complete') {
         keys.add(keyFor('reminder', op.id))
-        if (op.occurrence) keys.add(keyFor('reminder', copyId(op.id, op.occurrence)))
+        for (const copy of copyIds(op)) keys.add(keyFor('reminder', copy))
       }
       if (op.type === 'position') keys.add(keyFor('member', `${op.space_id}:${this.me?.account.id}`))
     }
@@ -556,6 +557,7 @@ export class SyncEngine {
       return
     }
     const op: CompleteOp = { op_id: uuid4(), type: 'complete', id, occurrence: reminder.due_date, at: this.nowIso(), on: this.today() }
+    if (reminder.times.length && reminder.due_time) Object.assign(op, { time: reminder.due_time, now: localTime(new Date(op.at)) })
     this.completeLocally(op)
     this.enqueue(op)
   }
@@ -581,7 +583,7 @@ export class SyncEngine {
     const rec = world.reminder(op.id)
     if (!rec) return
     // The rule itself knows when there is nothing to do (done already, due date moved, the copy there).
-    applyComplete(world, op.id, op.occurrence, op.at, op.on, this.me?.account.id ?? null)
+    applyComplete(world, op.id, op.occurrence, op.at, op.on, this.me?.account.id ?? null, op)
   }
 
   /** The own order of a space in the sidebar. */
@@ -743,7 +745,7 @@ export class SyncEngine {
     const code = result.code ?? 'invalid'
     if (op?.type === 'complete' && (code === 'already_done' || code === 'due_changed') && op.occurrence) {
       // The own copy goes; a copy the server has comes with `copy` or with the next changes.
-      this.records.delete(keyFor('reminder', copyId(op.id, op.occurrence)))
+      for (const copy of copyIds(op)) this.records.delete(keyFor('reminder', copy))
     }
     if (result.copy) this.receive(result.copy)
     if (result.current) this.receive(result.current)

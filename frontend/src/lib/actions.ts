@@ -23,7 +23,9 @@ export interface Spot {
  * the four fields under one clock together. A repeating task is one record whose date is its open occurrence: a new
  * date moves that occurrence and keeps the rule; no date clears the time and the rule (as the server does).
  */
-export function dueChange(reminder: Pick<Reminder, 'repeat' | 'repeat_from'>, date: string | null, time: string | null): Data {
+export function dueChange(reminder: Pick<Reminder, 'repeat' | 'repeat_from'> & Partial<Pick<Reminder, 'due_date' | 'due_time' | 'times'>>, date: string | null, time: string | null): Data {
+  // Another day begins with the first of several times, as the server has it.
+  if (date && reminder.times?.length && time === reminder.due_time && date !== reminder.due_date) time = reminder.times[0]
   return { due_date: date, due_time: date ? time : null, repeat: date ? reminder.repeat : null, repeat_from: date ? reminder.repeat_from : 'due' }
 }
 

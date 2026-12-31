@@ -101,7 +101,11 @@ function useEventLine(): (event: TaskEvent) => string {
       case 'completion':
         return t(value ? 'comments.event.completed' : 'comments.event.reopened', { name })
       case 'occurrence':
-        return t('comments.event.occurrence', { name, date: day(String(value)) })
+      {
+        // One of several times in a day is named with it ("2026-11-06T07:30").
+        const [date, time] = String(value).split('T')
+        return t('comments.event.occurrence', { name, date: day(date, time ?? null) })
+      }
       case 'skip':
         return t('comments.event.skipped', { name, date: day(String(value)) })
       case 'due': {
