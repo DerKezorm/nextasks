@@ -470,6 +470,22 @@ SENTENCES: dict[str, dict[str, str]] = {
         "emptied": "« {list} » a été entièrement cochée {n} fois.",
         "frequent": "Le plus souvent : {titles}.",
     },
+    "es": {
+        "count_one": "1 tarea hecha", "count": "{n} tareas hechas",
+        "mine_one": "Has hecho 1 tarea", "mine": "Has hecho {n} tareas",
+        "more": "{head}, {d} más que la semana anterior.", "fewer": "{head}, {d} menos que la semana anterior.",
+        "same": "{head}, tantas como la semana anterior.", "plain": "{head}.",
+        "none": "Esta semana no se ha hecho nada.", "none_mine": "Esta semana no has hecho nada.",
+        "strongest": "El mejor día fue el {day}, con {n}.",
+        "strongest_mine": "Tu mejor día fue el {day}, con {n}.",
+        "took": "{name} ha hecho {k} de {n} en «{list}».",
+        "steady": "«{title}» lleva cuatro semanas a cargo de {name}.",
+        "open_one": "«{a}» lleva {da} días pendiente. ¿La aplazas o la descartas?",
+        "open_two": "«{a}» lleva {da} días pendiente; «{b}», {db}. ¿Las aplazas o las descartas?",
+        "emptied_one": "«{list}» se ha completado del todo una vez.",
+        "emptied": "«{list}» se ha completado del todo {n} veces.",
+        "frequent": "Lo más frecuente: {titles}.",
+    },
 }
 
 

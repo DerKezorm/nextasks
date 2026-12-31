@@ -15,7 +15,8 @@ from sqlalchemy.orm import Session, aliased
 from ..models import Member
 
 #: How a former member is named in text the server writes (mails, notifications, reports).
-FORMER = {"de": "Ehemaliges Mitglied", "en": "Former member", "fr": "Ancien membre"}
+FORMER = {"de": "Ehemaliges Mitglied", "en": "Former member", "fr": "Ancien membre",
+          "es": "Antiguo miembro"}
 
 
 def former(language: str) -> str:

@@ -152,6 +152,7 @@ def shortcuts(browser: TestClient, accept: str | None) -> tuple[str, list[str], 
 GERMAN = ("de", ["Neue Aufgabe", "Heute"])
 ENGLISH = ("en", ["New task", "Today"])
 FRENCH = ("fr", ["Nouvelle tâche", "Aujourd’hui"])
+SPANISH = ("es", ["Tarea nueva", "Hoy"])
 
 
 @pytest.mark.parametrize(("accept", "wanted"), [
@@ -160,8 +161,9 @@ FRENCH = ("fr", ["Nouvelle tâche", "Aujourd’hui"])
     ("DE-at", GERMAN),
     ("en-US,en;q=0.9,de;q=0.8", ENGLISH),
     ("fr-FR,fr;q=0.9", FRENCH),
+    ("es-MX,es;q=0.9", SPANISH),
     # The weight counts, in any case and wherever it stands; a language nextasks does not have is passed over.
-    ("en;q=0.2, es;q=1, de;q=0.7", GERMAN),
+    ("en;q=0.2, nl;q=1, de;q=0.7", GERMAN),
     ("de;level=1;Q=0.2, en;q=0.5", ENGLISH),
     # Every entry counts; a weight that is no number from 0 to 1 makes its entry broken.
     (", ".join(f"x{i:02d}" for i in range(30)) + ", de", GERMAN),
@@ -206,14 +208,14 @@ def test_a_language_the_operator_added_names_the_shortcuts_too(home_screen: Test
         (folder / name).write_text(content, encoding="utf-8")
 
     # A key left out: English; a name far too long is no name.
-    put("es.json", json.dumps({"_meta": {"name": "Español"}, "manifest": {"newTask": "Uno", "today": "x" * 500}}))
+    put("sv.json", json.dumps({"_meta": {"name": "Svenska"}, "manifest": {"newTask": "Ett", "today": "x" * 500}}))
     put("pt.json", json.dumps({"manifest": {"newTask": "Um"}}))
     put("pt-BR.json", json.dumps({"manifest": {"newTask": "Um BR"}}))
     put("de.json", json.dumps({"manifest": {"newTask": "Eigenes"}}))
     put("nl.json", "{ broken")
     locales.forget()
     rest = ENGLISH[1][1:]
-    assert shortcuts(home_screen, "es-ES,es;q=0.9")[:2] == ("es", ["Uno", *rest])
+    assert shortcuts(home_screen, "sv-SE,sv;q=0.9")[:2] == ("sv", ["Ett", *rest])
     # A region with a file of its own comes before the language alone and does not leak to other regions.
     assert shortcuts(home_screen, "pt-br,pt;q=0.9")[:2] == ("pt-BR", ["Um BR", *rest])
     assert shortcuts(home_screen, "pt-PT")[:2] == ("pt", ["Um", *rest])

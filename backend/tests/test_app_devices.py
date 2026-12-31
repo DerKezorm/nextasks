@@ -154,11 +154,11 @@ def test_me_takes_the_time_zone_and_language() -> None:
     answer = browser.put(f"{API}/me", json={"timezone": "Europe/Berlin", "language": "de"})
     assert answer.status_code == 200
     assert answer.json()["account"]["timezone"] == "Europe/Berlin" and answer.json()["account"]["language"] == "de"
-    french = browser.put(f"{API}/me", json={"language": "fr"})
-    assert french.status_code == 200
-    with SessionLocal() as db:
-        row = db.get(Account, account.id)
-        assert row is not None and row.language == "fr"
+    for language in ("fr", "es"):
+        assert browser.put(f"{API}/me", json={"language": language}).status_code == 200
+        with SessionLocal() as db:
+            row = db.get(Account, account.id)
+            assert row is not None and row.language == language
     wrong = browser.put(f"{API}/me", json={"timezone": "Atlantis/Nowhere", "language": "xx"})
     assert wrong.status_code == 422 and wrong.json()["detail"]["fields"] == ["timezone", "language"]
 

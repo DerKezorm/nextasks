@@ -27,6 +27,8 @@ SHIPPED: dict[str, dict[str, str]] = {
            "newTask": "New task", "today": "Today"},
     "fr": {"description": "Des tâches pour les familles et les petits groupes.",
            "newTask": "Nouvelle tâche", "today": "Aujourd’hui"},
+    "es": {"description": "Tareas para familias y grupos pequeños.",
+           "newTask": "Tarea nueva", "today": "Hoy"},
 }
 #: The shortcuts by their address: which word names them.
 SHORTCUTS = {"/today?reminder=new": "newTask", "/today": "today"}

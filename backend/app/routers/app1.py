@@ -357,7 +357,7 @@ def set_me(body: MeIn, found: Who) -> MeOut:
     zone = body.timezone.strip() if body.timezone is not None else None
     if zone is not None and not clock.valid_zone(zone):
         bad.append("timezone")
-    if body.language is not None and body.language not in ("de", "en", "fr"):
+    if body.language is not None and body.language not in ("de", "en", "fr", "es"):
         bad.append("language")
     if bad:
         raise error("invalid_input", "The input is not valid.", 422, fields=bad)

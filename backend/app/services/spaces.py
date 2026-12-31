@@ -39,8 +39,8 @@ from . import cursor, rotation
 
 logger = logging.getLogger("nextasks.spaces")
 
-PRIVATE_NAMES = {"de": "Privat", "en": "Private", "fr": "Privé"}
-FIRST_LIST_NAMES = {"de": "Aufgaben", "en": "Tasks", "fr": "Tâches"}
+PRIVATE_NAMES = {"de": "Privat", "en": "Private", "fr": "Privé", "es": "Privado"}
+FIRST_LIST_NAMES = {"de": "Aufgaben", "en": "Tasks", "fr": "Tâches", "es": "Tareas"}
 FIRST_POSITION = "a0"
 
 

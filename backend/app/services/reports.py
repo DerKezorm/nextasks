@@ -170,6 +170,9 @@ SHORT: dict[str, dict[str, str]] = {
     "fr": {"daily": "Ma journée", "weekly": "La semaine", "today": "{n} à faire aujourd’hui",
            "overdue": "{n} en retard", "new": "nouvelles pour vous : {n}", "done": "tâches faites : {n}",
            "upcoming": "{n} à échéance dans les 7 prochains jours"},
+    "es": {"daily": "Mi día", "weekly": "La semana", "today": "{n} para hoy", "overdue": "{n} vencidas",
+           "new": "nuevas para ti: {n}", "done": "tareas hechas: {n}",
+           "upcoming": "{n} vencen en los próximos 7 días"},
 }
 
 

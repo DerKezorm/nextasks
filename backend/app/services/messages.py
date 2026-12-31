@@ -3,8 +3,8 @@
 channels take the same text.
 
 Plain and readable: a white card on a quiet ground, the nextasks mark (on its white ground), petrol as the one accent,
-links with the public address. German, English or French by the account's language. Everything that comes from people
-(names, titles, spaces) is escaped; nothing in a message is ever read as markup.
+links with the public address. German, English, French or Spanish by the account's language. Everything that comes from
+people (names, titles, spaces) is escaped; nothing in a message is ever read as markup.
 """
 
 from __future__ import annotations
@@ -29,16 +29,21 @@ WEEKDAYS = {
     "de": ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"),
     "en": ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
     "fr": ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."),
+    "es": ("lun", "mar", "mié", "jue", "vie", "sáb", "dom"),
 }
 WEEKDAY_NAMES = {
     "de": ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"),
     "en": ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
     "fr": ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"),
+    "es": ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"),
 }
 MONTHS_EN = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 MONTHS_FR = ("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.")
 MONTH_NAMES_FR = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
                   "novembre", "décembre")
+MONTHS_ES = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic")
+MONTH_NAMES_ES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+                  "noviembre", "diciembre")
 
 WORDS: dict[str, dict[str, str]] = {
     "de": {
@@ -221,6 +226,66 @@ WORDS: dict[str, dict[str, str]] = {
         "test_title": "nextasks : e-mail de test",
         "test_lead": "Le serveur de messagerie de nextasks fonctionne.",
     },
+    "es": {
+        "settings": "Cambiar las notificaciones",
+        "unsubscribe_daily": "Dejar de recibir «Mi día»",
+        "unsubscribe_weekly": "Dejar de recibir el informe semanal",
+        "unsubscribe_event": "Dejar de recibir estos correos",
+        "footer": "Este correo viene de nextasks en {host}.",
+        "open": "Abrir en nextasks",
+        "daily_title": "Mi día: {count} tareas",
+        "daily_title_one": "Mi día: 1 tarea",
+        "daily_heading": "Mi día",
+        "daily_lead": "{day}. Esto es lo que tienes hoy.",
+        "overdue": "Vencidas",
+        "today": "Vencen hoy",
+        "assigned_new": "Nuevas tareas para ti",
+        "weekly_title": "Tu semana en nextasks",
+        "weekly_heading": "La semana",
+        "weekly_lead": "Lo que se hizo en tus espacios en los últimos siete días y lo que vence en los próximos "
+                       "siete.",
+        "review_week": "Resumen",
+        "done_week": "Hechas ({count})",
+        "next_week": "Vencen en los próximos 7 días",
+        "done_by": "hecha por {name}",
+        "for": "para {names}",
+        "from": "de {name}",
+        "new_from": "asignada por {name}",
+        "more": "y {count} más",
+        "assigned_title": "{name} te ha asignado una tarea",
+        "assigned_lead": "{name} te ha asignado «{title}».",
+        "due_title": "Vence: {title}",
+        "due_lead": "«{title}» vence ahora.",
+        "changed_lead": "Hay novedades en la lista «{list}».",
+        "comment_title": "{name} ha comentado «{title}»",
+        "mention_title": "{name} te ha mencionado en «{title}»",
+        "comments_title": "{count} comentarios nuevos en «{title}»",
+        "comment_lead": "{name} escribe: «{text}»",
+        "comment_picture": "{name} ha enviado una imagen.",
+        "comments_lead": "{summary}. Puedes leerlos en el historial de la tarea.",
+        "joined_title": "{name} ya está en «{space}»",
+        "joined_lead": "{name} ya es miembro del espacio «{space}».",
+        "mcp_waiting_title": "«{program}» espera tu aprobación",
+        "mcp_waiting_lead": "El programa de IA «{program}» quiere: {what}. No pasa nada sin tu aprobación; la "
+                            "solicitud caduca a las 24 horas.",
+        "confirm_title": "nextasks: confirma tu dirección de correo",
+        "confirm_heading": "Confirma tu dirección de correo",
+        "confirm_lead": "Hola, {name}: confirma esta dirección para tu cuenta en nextasks. Solo entonces nextasks te "
+                        "enviará correos, por ejemplo tus informes.",
+        "confirm_button": "Confirmar la dirección",
+        "confirm_runs": "El enlace funciona durante {hours} horas, una sola vez. Si no has sido tú, ignora este "
+                        "correo; no cambiará nada.",
+        "invite_title": "{by} te invita a nextasks",
+        "invite_where": "al espacio «{space}» de nextasks",
+        "invite_app": "a nextasks",
+        "invite_lead": "{by} te invita {where}, donde familias y grupos pequeños llevan sus tareas.",
+        "invite_button": "Aceptar la invitación",
+        "invite_runs": "El enlace funciona una sola vez, {runs}. Si no esperabas este correo, ignóralo.",
+        "invite_until": "hasta el {day}",
+        "invite_days": "durante unos días",
+        "test_title": "nextasks: correo de prueba",
+        "test_lead": "El servidor de correo de nextasks funciona.",
+    },
 }
 
 #: How many lines a part of a report shows; the rest is counted.
@@ -246,6 +311,8 @@ def day_label(day: date, language: str) -> str:
         return f"{weekday}, {day.day}.{day.month}."
     if language == "fr":
         return f"{weekday} {_french_day(day)} {MONTHS_FR[day.month - 1]}"
+    if language == "es":
+        return f"{weekday}, {day.day} {MONTHS_ES[day.month - 1]}"
     return f"{weekday}, {MONTHS_EN[day.month - 1]} {day.day}"
 
 
@@ -256,6 +323,9 @@ def long_day(day: date, language: str) -> str:
     if language == "fr":
         # It begins a sentence, where French writes the weekday large.
         return f"{weekday.capitalize()} {_french_day(day)} {MONTH_NAMES_FR[day.month - 1]} {day.year}"
+    if language == "es":
+        # It begins a sentence as well.
+        return f"{weekday.capitalize()}, {day.day} de {MONTH_NAMES_ES[day.month - 1]} de {day.year}"
     return f"{weekday}, {MONTHS_EN[day.month - 1]} {day.day}, {day.year}"
 
 
@@ -412,7 +482,8 @@ def _text(lead: str, parts: list[str], *, language: str, base: str, unsubscribe:
 
 def invite(language: str, *, base: str, link: str, by: str, space: str | None, until: date | None) -> Message:
     w = words(language)
-    shown = until.strftime({"de": "%d.%m.%Y", "fr": "%d/%m/%Y"}.get(language, "%Y-%m-%d")) if until else ""
+    form = {"de": "%d.%m.%Y", "fr": "%d/%m/%Y", "es": "%d/%m/%Y"}.get(language, "%Y-%m-%d")
+    shown = until.strftime(form) if until else ""
     runs = w["invite_until"].format(day=shown) if until else w["invite_days"]
     where = w["invite_where"].format(space=one_line(space)) if space else w["invite_app"]
     lead = w["invite_lead"].format(by=one_line(by), where=where)

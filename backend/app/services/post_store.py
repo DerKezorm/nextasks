@@ -58,6 +58,7 @@ def configure() -> None:
     except where nothing runs in the background (the tests: there the minute round or ``run_due`` sends)."""
     runner = None if get_settings().disable_background else run_due
     nexpost.configure(nexpost.AppConfig(app_name="nextasks", display_name="nextasks", logo=_logo(),
+                                        languages=("de", "en", "fr", "es"),
                                         logger_name="nextasks.mail", outbox_runner=runner))
 
 

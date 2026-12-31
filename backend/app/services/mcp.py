@@ -385,6 +385,8 @@ TOOL_WORDS = {
            "add_comment": "comment on a task", "delete_task": "move a task to the bin"},
     "fr": {"create_task": "créer une tâche", "update_task": "modifier une tâche", "complete_task": "cocher une tâche",
            "add_comment": "commenter une tâche", "delete_task": "mettre une tâche à la corbeille"},
+    "es": {"create_task": "crear una tarea", "update_task": "cambiar una tarea", "complete_task": "completar una tarea",
+           "add_comment": "comentar una tarea", "delete_task": "mover una tarea a la papelera"},
 }
 
 
@@ -400,7 +402,8 @@ def what_of(language: str, tool: str, arguments: str) -> str:
         title = None
     if isinstance(title, str) and title.strip():
         short = " ".join(title.split())[:80]
-        said += {"de": f" („{short}“)", "en": f" (“{short}”)", "fr": f" (« {short} »)"}.get(language, f" (“{short}”)")
+        said += {"de": f" („{short}“)", "en": f" (“{short}”)", "fr": f" (« {short} »)",
+                 "es": f" («{short}»)"}.get(language, f" (“{short}”)")
     return said
 
 

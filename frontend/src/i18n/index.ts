@@ -1,5 +1,5 @@
 /**
- * Languages, as in nexlore. English, German and French ship with the app; the operator can add more as JSON files, which the
+ * Languages, as in nexlore. English, German, French and Spanish ship with the app; the operator can add more as JSON files, which the
  * server offers under `/api/locales` (the shared module sprachen: `ownLanguages`, the card "Languages").
  *
  * English is always loaded and is the fallback: an added language may be incomplete, and whatever it leaves out
@@ -23,17 +23,32 @@ import { languageForModules, withModules } from '../vendor/nexsprachen/sprachen'
 import kontenDe from '../vendor/nexkonten/konten.de.json'
 import kontenEn from '../vendor/nexkonten/konten.en.json'
 import kontenFr from '../vendor/nexkonten/konten.fr.json'
+import kontenEs from '../vendor/nexkonten/konten.es.json'
 import { postVariables } from '../vendor/nexpost/post'
 import postDe from '../vendor/nexpost/post.de.json'
 import postEn from '../vendor/nexpost/post.en.json'
 import postFr from '../vendor/nexpost/post.fr.json'
+import postEs from '../vendor/nexpost/post.es.json'
 import { oidcVariables, oidcWording } from '../vendor/nexoidc/oidc'
 import oidcDe from '../vendor/nexoidc/oidc.de.json'
 import oidcEn from '../vendor/nexoidc/oidc.en.json'
+import oidcEs from '../vendor/nexoidc/oidc.es.json'
 import ownDe from './de.json'
 import ownEn from './en.json'
 import ownFr from './fr.json'
+import ownEs from './es.json'
 import oidcFr from './oidc.fr.json'
+import uiEs from '../vendor/nexui/ui.es.json'
+import geraeteEs from '../vendor/nexgeraete/geraete.es.json'
+import immichEs from '../vendor/neximmich/immich.es.json'
+import logEs from '../vendor/nexlog/log.es.json'
+import mcpEs from '../vendor/nexmcp/mcp.es.json'
+import schluesselEs from '../vendor/nexschluessel/schluessel.es.json'
+import sicherungEs from '../vendor/nexsicherung/sicherung.es.json'
+import sprachenEs from '../vendor/nexsprachen/sprachen.es.json'
+import teilenEs from '../vendor/nexteilen/teilen.es.json'
+import updatesEs from '../vendor/nexupdates/updates.es.json'
+import verbindenEs from '../vendor/nexverbinden/verbinden.es.json'
 
 type Texts = Record<string, unknown>
 
@@ -45,6 +60,28 @@ const de: Texts = { ...ownDe, ...oidcWording(oidcDe, { singleAccount: false, inv
  * shape as `oidc.en.json` (as nexdiary does). When the module brings `oidc.fr.json` itself, this file goes to the module.
  */
 const fr: Texts = { ...ownFr, ...oidcWording(oidcFr, { singleAccount: false, invitations: true }), ...kontenFr, ...postFr }
+/** Spanish: the modules carry no table of it in their code, so their words come from here, laid over theirs the way an
+ * operator's own language is (`_module`, sprachen 1.2.0). */
+const es: Texts = {
+  ...ownEs,
+  ...oidcWording(oidcEs, { singleAccount: false, invitations: true }),
+  ...kontenEs,
+  ...postEs,
+  _module: {
+    ui: uiEs,
+    geraete: geraeteEs,
+    immich: immichEs,
+    log: logEs,
+    mcp: mcpEs,
+    post: postEs.mail,
+    schluessel: schluesselEs,
+    sicherung: sicherungEs.sicherung,
+    sprachen: sprachenEs,
+    teilen: teilenEs,
+    updates: updatesEs,
+    verbinden: verbindenEs,
+  },
+}
 /** What `{{app}}` stands for in the shared texts. */
 export const APP_NAME = 'nextasks'
 
@@ -52,6 +89,7 @@ export const SHIPPED: Record<string, { name: string; texts: Texts }> = {
   en: { name: 'English', texts: en },
   de: { name: 'Deutsch', texts: de },
   fr: { name: 'Français', texts: fr },
+  es: { name: 'Español', texts: es },
 }
 
 export type { LanguageOption } from '../vendor/nexsprachen/languages'
@@ -117,7 +155,11 @@ i18n.use(initReactI18next).init({
 })
 document.documentElement.lang = i18n.language
 if (!(first in SHIPPED)) void changeLanguage(first, false)
-else void loadTexts(first).then(() => speakNow(first))
+else {
+  // Before the first picture, for a language whose module words come from here (Spanish).
+  languageForModules(first, SHIPPED[first].texts)
+  void loadTexts(first).then(() => speakNow(first))
+}
 
 /** The page speaks `code`: first the modules get the operator's words of it (sprachen 1.1.0, ui 1.4.0: the file's
  * `_module` over their own tables, else their tables), then i18next; so whatever draws anew reads the new words. */

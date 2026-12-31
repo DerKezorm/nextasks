@@ -119,6 +119,7 @@ GENERIC_TEXTS = {
     "de": {"off": "Nicht eingerichtet", "setup": "Noch nicht bestätigt"},
     "en": {"off": "Not set up", "setup": "Not confirmed yet"},
     "fr": {"off": "Non configuré", "setup": "Pas encore confirmé"},
+    "es": {"off": "Sin configurar", "setup": "Aún sin confirmar"},
 }
 
 
@@ -170,6 +171,11 @@ MAIL_TEXTS = {
            "setup": "Confirmez d’abord une adresse",
            "setup_hint": "Saisissez votre adresse e-mail ci-dessous et ouvrez le lien.",
            "ready_hint": "confirmée"},
+    "es": {"off": "Sin servidor de correo",
+           "off_hint": "Habrá correos cuando el administrador configure un servidor de correo.",
+           "setup": "Primero confirma una dirección",
+           "setup_hint": "Escribe abajo tu dirección de correo y abre el enlace.",
+           "ready_hint": "confirmada"},
 }
 
 
@@ -177,7 +183,7 @@ class MailChannel(Channel):
     """Mail through the operator's SMTP server, to the account's confirmed address."""
 
     kind = "mail"
-    names: ClassVar[dict[str, str]] = {"de": "Mail", "en": "Mail", "fr": "E-mail"}
+    names: ClassVar[dict[str, str]] = {"de": "Mail", "en": "Mail", "fr": "E-mail", "es": "Correo"}
     icon = "mail"
     #: The mail "X shared Y with you" is on in every nex app until the person turns it off (teilen decision 8).
     defaults = frozenset({"shared"})
@@ -260,6 +266,8 @@ WEBPUSH_TEXTS = {
            "one": "1 browser", "many": "{n} browsers"},
     "fr": {"setup": "Aucun navigateur", "setup_hint": "Activez les notifications dans un navigateur.",
            "one": "1 navigateur", "many": "{n} navigateurs"},
+    "es": {"setup": "Ningún navegador", "setup_hint": "Activa las notificaciones en un navegador.",
+           "one": "1 navegador", "many": "{n} navegadores"},
 }
 
 
@@ -268,7 +276,8 @@ class WebPushChannel(Channel):
     removed on the way."""
 
     kind = "webpush"
-    names: ClassVar[dict[str, str]] = {"de": "Browser", "en": "Browser", "fr": "Navigateur"}
+    names: ClassVar[dict[str, str]] = {"de": "Browser", "en": "Browser", "fr": "Navigateur",
+                                          "es": "Navegador"}
     icon = "globe"
     defaults = PUSH_DEFAULTS
     short = True
@@ -319,6 +328,9 @@ APP_TEXTS = {
     "fr": {"off": "Non configuré", "off_hint": "L’opérateur n’a pas configuré de relais pour les notifications push.",
            "setup": "Aucun appareil", "setup_hint": "Associez l’app sous Connexions.", "link": "Associer l’app",
            "one": "1 appareil associé", "many": "{n} appareils associés"},
+    "es": {"off": "Sin configurar", "off_hint": "El administrador no ha configurado un relé para las notificaciones.",
+           "setup": "Ningún dispositivo", "setup_hint": "Vincula la app en Conexiones.", "link": "Vincular la app",
+           "one": "1 dispositivo vinculado", "many": "{n} dispositivos vinculados"},
 }
 
 
@@ -327,7 +339,8 @@ class AppPushChannel(Channel):
     ticket; the message as the contract has it (``{"title", "text", "reminder_id", "list_id", "type"}``)."""
 
     kind = "app"
-    names: ClassVar[dict[str, str]] = {"de": "iPhone/iPad", "en": "iPhone/iPad", "fr": "iPhone/iPad"}
+    names: ClassVar[dict[str, str]] = {"de": "iPhone/iPad", "en": "iPhone/iPad", "fr": "iPhone/iPad",
+                                          "es": "iPhone/iPad"}
     icon = "smartphone"
     defaults = PUSH_DEFAULTS
     short = True

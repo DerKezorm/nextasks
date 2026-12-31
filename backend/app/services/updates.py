@@ -95,6 +95,7 @@ def configure() -> nexupdates.AppConfig:
     """Tell the module who it runs in (at import of the app and again at its start)."""
     return nexupdates.configure(
         nexupdates.AppConfig(
+            languages=("de", "en", "fr", "es"),
             app_name="nextasks",
             version=lambda: __version__,
             repo=REPO,

@@ -111,6 +111,23 @@ TEXTS: dict[str, dict[str, str]] = {
         "comments_one": "{n} nouveaux commentaires par {name}",
         "comments_others": "{n} nouveaux commentaires par {name} et d’autres",
     },
+    "es": {
+        "assigned": "{name} te ha asignado una tarea",
+        "added_one": "{name} ha añadido {n} tarea",
+        "added_many": "{name} ha añadido {n} tareas",
+        "completed_one": "{name} ha completado {n} tarea",
+        "completed_many": "{name} ha completado {n} tareas",
+        "others_added": "{name} y otras personas han añadido {n} tareas",
+        "others_completed": "{name} y otras personas han completado {n} tareas",
+        "mixed": "{n} cambios en {list}",
+        "former": "Antiguo miembro",
+        "comment": "{name}: {text}",
+        "comment_picture": "{name} ha enviado una imagen",
+        "mention": "{name} te ha mencionado: {text}",
+        "mention_picture": "{name} te ha mencionado en una imagen",
+        "comments_one": "{n} comentarios nuevos de {name}",
+        "comments_others": "{n} comentarios nuevos de {name} y otras personas",
+    },
 }
 
 

@@ -115,12 +115,15 @@ def test_a_language_the_server_has_no_words_in_gets_english() -> None:
 def test_a_day_is_written_as_the_language_does(language: str) -> None:
     day = date(2026, 12, 9)
     assert messages.day_label(day, language) == {
-        "de": "Mi, 9.12.", "en": "Wed, Dec 9", "fr": "mer. 9 déc."}[language]
+        "de": "Mi, 9.12.", "en": "Wed, Dec 9", "fr": "mer. 9 déc.",
+        "es": "mié, 9 dic"}[language]
     assert messages.long_day(day, language) == {
-        "de": "Mittwoch, 9.12.2026", "en": "Wednesday, Dec 9, 2026", "fr": "Mercredi 9 décembre 2026"}[language]
+        "de": "Mittwoch, 9.12.2026", "en": "Wednesday, Dec 9, 2026", "fr": "Mercredi 9 décembre 2026",
+        "es": "Miércoles, 9 de diciembre de 2026"}[language]
     until = messages.invite(language, base="https://tasks.example.com", link="https://tasks.example.com/invite/x",
                             by="Robin", space=None, until=day)
-    assert {"de": "bis 09.12.2026", "en": "until 2026-12-09", "fr": "jusqu’au 09/12/2026"}[language] in until.text
+    assert {"de": "bis 09.12.2026", "en": "until 2026-12-09", "fr": "jusqu’au 09/12/2026",
+            "es": "hasta el 09/12/2026"}[language] in until.text
 
 
 def test_the_first_of_a_month_is_the_first_in_french() -> None:

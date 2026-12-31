@@ -54,7 +54,7 @@ def can_mail(db: Session) -> bool:
 def language_for(db: Session, account: Account | None) -> str:
     """The language of a mail to ``account`` (None: somebody without an account), the same chain in every nex app
     (konten 1.2.0, post 1.2.0): its own, its browser's at the last sign-in, the first operator's own, that operator's
-    browser's, else English (the post module has German, English and French)."""
+    browser's, else English (the mails speak German, English, French and Spanish)."""
     store = KontenStore(db)
     konto = store.get_account(account.id) if account is not None else None
     return nexpost.letters.language_for(*nexkonten.profiles.mail_languages(store, konto))
