@@ -53,7 +53,7 @@ its own, and nextasks installs from the browser as an app.*
 - **Lists** in each space, with a colour and a symbol, divided into sections, shown as a list, as columns or as a
   week (seven days side by side, overdue and undated tasks above them), sorted by hand, by due date, by priority or
   by title (everybody their own way).
-- **Tasks**: a title, a note in Markdown, a link, a due date with an optional time, repeats (daily to yearly, on
+- **Tasks**: a title, a note in Markdown, a link, a due date with an optional time or several times in a day, repeats (daily to yearly, on
   chosen weekdays or days of the month, counted from the due date or from completing, with an end if you like; one
   date can be skipped without being done), a mark, a priority, tags, people it is assigned to (changed with a click on their pictures in the row), subtasks one
   level deep that take the people of their task, attachments (also photos and videos from your own

@@ -1,4 +1,25 @@
 {
+  "0.20.0": {
+    "lead": "One task can now have several times in a day, and nextasks speaks Spanish.",
+    "sections": [
+      {
+        "title": "Several times in one day",
+        "where": "Task › Due › Another time",
+        "body": "For medicine in the morning and in the evening one task is enough. Beside its due time a task takes further ones, up to twelve in a day, and you are notified at each of them, even if the one before was not ticked off. The task stays one line, with the time that is next. Ticking it off completes this time and what has passed by then; after the last one a repeating task moves on to its next day."
+      },
+      {
+        "title": "Español",
+        "where": "My account › Profile",
+        "body": "nextasks now also speaks Spanish, every text of the app including sign-in, mails and notifications. It follows the browser, or pick it as your language in your profile. Thanks to estipardo, who translated the interface."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "Accounts without a password now find a button to their provider wherever a fresh sign-in is needed.",
+      "French now says “vous” throughout.",
+      "The app for iPhone and iPad shows a task with its next time for now; the notifications come at every time."
+    ]
+  },
   "0.19.1": {
     "lead": "The shortcuts of the installed app now come in your language.",
     "sections": [

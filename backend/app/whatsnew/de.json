@@ -1,4 +1,25 @@
 {
+  "0.20.0": {
+    "lead": "Eine Aufgabe kann jetzt mehrere Uhrzeiten am Tag haben, und nextasks spricht Spanisch.",
+    "sections": [
+      {
+        "title": "Mehrere Uhrzeiten an einem Tag",
+        "where": "Aufgabe › Fällig › Weitere Uhrzeit",
+        "body": "Für die Tabletten am Morgen und am Abend genügt eine Aufgabe. Neben ihrer Uhrzeit nimmt sie weitere an, bis zu zwölf am Tag, und du wirst zu jeder benachrichtigt, auch wenn die davor nicht abgehakt ist. Die Aufgabe bleibt eine Zeile und zeigt die Uhrzeit, die als Nächstes dran ist. Abhaken erledigt diese Uhrzeit und alles, was bis dahin schon vorbei ist; nach der letzten rückt eine wiederkehrende Aufgabe auf ihren nächsten Tag."
+      },
+      {
+        "title": "Español",
+        "where": "Mein Konto › Profil",
+        "body": "nextasks spricht jetzt auch Spanisch, jeder Text der App samt Anmeldung, Mails und Benachrichtigungen. Es folgt dem Browser, oder du wählst es in deinem Profil als Sprache. Danke an estipardo für die Übersetzung der Oberfläche."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Konten ohne Passwort finden jetzt überall, wo eine frische Anmeldung nötig ist, einen Knopf zu ihrem Anbieter.",
+      "Das Französische sagt durchgehend „vous“.",
+      "Die App für iPhone und iPad zeigt eine Aufgabe vorerst mit ihrer nächsten Uhrzeit; benachrichtigt wirst du zu jeder."
+    ]
+  },
   "0.19.1": {
     "lead": "Die Schnellaktionen der installierten App erscheinen jetzt in deiner Sprache.",
     "sections": [
